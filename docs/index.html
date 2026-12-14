@@ -142,8 +142,7 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
         <div><label for="in-service">サービス</label><select id="in-service"><option>児童発達支援</option><option>放課後等デイサービス</option></select></div></div>
       <details class="kiku" id="zenkaiBox"><summary>前回の計画がある子</summary><label for="in-zenkai" class="hint" style="margin-top:8px">前回の達成目標と、できた・まだ</label><textarea id="in-zenkai" rows="3"></textarea></details>
       <div><button id="btnMake" type="button" class="btn" style="width:100%">下書きをつくる</button><p id="status" class="status" role="status"></p>
-        <p id="webNote" class="oshirase" hidden>この公開版で下書きが出るのは、見本の子だけです。</p>
-        <p id="noAi" class="oshirase" hidden>この画面では自動の下書きを使えません。</p>
+        <p id="webNote" class="hint" hidden>入れた言葉に合う文例から下書きを出します。その子に合わせて直してください。</p>
         <p class="hint" id="dataNote">入れた内容は、下書きを作るために外部の AI サービスへ送られます。</p></div>
     </section>
     <section class="dan" aria-labelledby="h-chk">
@@ -153,7 +152,7 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
         <div id="rows" style="display:grid;gap:20px"></div>
         <div><button id="btnAdd" type="button" class="mini">行を足す</button></div>
         <details class="kiku hoka"><summary>意向・支援方針・長期目標・短期目標</summary><div id="top" style="display:grid;gap:18px;margin-top:14px"></div></details></div>
-      <div class="kami"><div><label for="in-fix">直してほしいこと<span class="hint">例：2行目の目標をもっと小さく</span></label><textarea id="in-fix" rows="2"></textarea></div>
+      <div class="kami" id="fixBox"><div><label for="in-fix">直してほしいこと<span class="hint">例：2行目の目標をもっと小さく</span></label><textarea id="in-fix" rows="2"></textarea></div>
         <div class="btns"><button id="btnFix" type="button" class="btn sub ko">作り直す</button><span id="status2" class="status" role="status"></span></div></div>
       <div class="btns"><button id="btnClear" type="button" class="mini aka">入力と下書きを消す</button><button id="btnLogout" type="button" class="mini" hidden>合言葉を忘れさせる</button></div>
     </section>
@@ -186,9 +185,234 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
 <footer class="ashi"><div class="naka"><p>出てくるのは下書きです。計画は児童発達支援管理責任者が確かめて決めます。</p><p class="chu">株式会社 未来創造研究所　児童デイサービス るあなみらい ／ HUG は株式会社ネットアーツのサービスで、同社が提供するものではありません。</p></div></footer>
 
 <script>
+// 文例集から下書きを組み立てる（AI を使わない。端末の中だけで動き、どこにも送らない）。
+// 1つの困りごと＝[見分ける言葉, まとまり, 5領域, 達成時期, [[達成目標, 支援内容], 別の案…], 家での関わり, 園・学校とそろえること]
+// 直すとき：達成目標は25〜50字・場面と見て分かる動き・「など」「〜たい」を使わない。支援内容は「〜します」で40〜110字。 確かめ： node _build/ruana/site/kata-test.mjs
+var KATA = (function () {
+  "use strict";
+  var KE = "健康や生活", UN = "運動や感覚", NI = "認知や行動", GE = "言語やコミュニケーション", HI = "人間関係や社会性";
+  var T = {
+    jisho: [/自傷|自分(を|の頭を)(叩|たた)|頭を(ぶつ|打ち)|自分の手を(噛|か)/, "kanjo", [NI, HI], "6か月後", [
+      ["つらくなったとき、職員が差し出したクッションか手の合図で伝えられる", "きっかけになった場面を記録し、起こりやすい時間の前に静かな場所へ誘います。始まったら頭や手を守るクッションを当て、落ち着いたら合図で伝えられたことを認めます"]],
+      "つらくなる前の様子に気づき、静かな場所へ誘う", "つらくなる前の様子と、そのときの対応"],
+    tagai: [/叩|たた(く|い|か)|噛|かみつ|かむこと|蹴|手が出|つね(る|っ)|物を投げ|押し(て|倒)/, "kanjo", [HI, GE], "6か月後", [
+      ["友だちともめそうなとき、手を出す前に職員の所へ来て「いやだ」と伝えられる", "もめやすい遊びでは職員がすぐ隣につきます。手が出そうになったら間に入り、「いやだ、だね」と短く手本を言います。言葉で伝えられたら、その場で相手に伝えます"],
+      ["いやなことがあったとき、「やめて」の言葉かカードを相手に見せられる", "始まる前に「やめて」のカードの使い方を職員と練習します。遊ぶときはカードを手の届く所に置き、使えたらすぐに相手の動きを止めて、伝わったことを見せます"]],
+      "手が出そうなときは間に入り、「いやだ」の言い方を手本で見せる", "もめそうなときの間の入り方と、使う言葉"],
+    botan: [/ボタン|チャック|ファスナー/, "kigae", [KE, UN], "3か月後", [
+      ["帰りの支度のとき、上着の大きめのボタン3つを自分でとめられる", "外遊びの前に取り組みます。職員がボタンを穴に半分通し、最後を本人が引き出す所から始めます。できたら、通す長さを少しずつ本人に任せます"],
+      ["台の上に置いた練習用の布で、ボタンを5つ続けてはめ外しできる", "大きいボタンから始め、3つできたら1つ小さくします。はじめは職員が布を持って動かないようにし、指でつまむ位置に印を付けます"]],
+      "最後のボタン1つを本人に任せる", "ボタンをどこまで本人に任せるか"],
+    kutsu: [/靴(?!下)|くつ(?!した)/, "kigae", [KE, UN], "3か月後", [
+      ["外へ出るとき、靴の左右をそろえて自分の手ではける", "靴の内側に左右が合うと1つの絵になる印を付けます。低い台に座り、かかとのひもを引く所から始めます。はけたら、すぐ外遊びへ出ます"],
+      ["帰りのとき、靴をはき、面ファスナーを自分でとめられる", "職員が足先を入れる所まで手伝い、かかとを入れて面ファスナーをとめる所を本人に任せます。できたら手伝う所を1つずつ減らします"]],
+      "かかとを入れる所から本人に任せる", "靴をはくときの手伝い方"],
+    kigae: [/着替|きがえ|着がえ|靴下|くつした|服を(着|脱)|ズボン|シャツ/, "kigae", [KE, UN], "6か月後", [
+      ["着替えのとき、前後の印を見て、上の服を自分で着られる", "服の前に印を付け、かごに着る順番で並べます。頭を通す所まで職員が手伝い、そでから本人に任せます。着られたら、次に好きな遊びを入れます"],
+      ["着替えのとき、順番の絵カードを見て、脱いだ服をかごに入れるまで1人でできる", "「ぬぐ、入れる、着る」の絵カードを着替える場所に貼ります。終わった絵を本人が裏返します。止まったときは、職員が次の絵を指でさします"]],
+      "着る順番に服を並べ、最後の1枚を本人に任せる", "着替えの手順と、手伝う所"],
+    hashi: [/箸|はし(が|を|の)|スプーン|フォーク|こぼ(す|し)|手づかみ/, "shokuji", [KE, UN], "6か月後", [
+      ["おやつのとき、スプーンを下から持って、最後まで自分ですくって食べられる", "持ち手の太いスプーンと、ふちの高い皿を使います。はじめの3口は職員が手を添え、あとは本人に任せます。足が床に着く椅子で、体が傾かないようにします"],
+      ["遊びの時間に、トングで小さな物を10個、皿に移せる", "大きめのスポンジから始め、できたら小さい物に替えます。1日5分、好きな色の皿を選んで行います。できた数を本人と一緒に数えます"]],
+      "はじめの3口だけ手を添え、あとは本人に任せる", "使う道具と、手を添える所"],
+    henshoku: [/偏食|好き嫌い|野菜|食べな|食べられな|食べま?せん|給食|ご飯|ごはん|食事/, "shokuji", [KE, UN], "6か月後", [
+      ["おやつか昼食のとき、苦手な物を1つ選んで、ひと口食べるか、においをかげる", "皿に米粒ほどの量だけ別に置き、食べる、なめる、においをかぐ、から本人が選びます。できたらその日は終わりにし、食べられた物を表に印します"],
+      ["食事のとき、「食べる」「減らす」のカードを使って、量を自分で決められる", "食べ始める前に、減らしたい物を本人に聞きます。カードで選んだ量に職員がよそい直します。決めた量を食べ終えたら、そのことを言葉で伝えます"]],
+      "苦手な物は米粒ほどの量を別の皿に置き、食べるかを本人が選ぶ", "苦手な食べ物の出し方"],
+    toilet: [/トイレ|おしっこ|うんち|おむつ|オムツ|排泄|おもらし|お漏らし|失禁/, "toilet", [KE, GE], "6か月後", [
+      ["活動の切れ目に、職員と時計の絵を見て、自分からトイレへ行ける", "来所後、おやつの前、帰る前の3回、トイレの絵を付けた時計を見せて誘います。出なくても座れたら印を付けます。出やすい時間を記録し、誘う時間を合わせます"],
+      ["トイレに行きたいとき、絵カードか「トイレ」の言葉で職員に伝えられる", "カードを本人の手の届く所に下げます。もじもじする様子があれば、職員がカードを指でさします。伝えられたら、していることを止めてすぐ一緒に行きます"]],
+      "時間を決めて誘い、座れたら印を付ける", "トイレに誘う時間と、伝える合図"],
+    nemuri: [/寝(ない|られ|つ|る|か)|眠|睡眠|夜更か|夜中|起きられ|朝起き/, "nemuri", [KE], "3か月後", [
+      ["来所したとき、起きた時刻と寝た時刻を、表に職員と一緒に書ける", "来所後に、前の日の寝た時刻と起きた時刻を本人と表に書きます。午後に体を動かす遊びを30分入れます。眠そうな日は、静かな場所で15分休めるようにします"]],
+      "寝る前の流れ（歯みがき、絵本、電気を消す）を毎日同じ順番にする", "その日の眠さと、休ませ方"],
+    shitaku: [/支度|したく|準備|用意(が|を|に)/, "shitaku", [KE, NI], "3か月後", [
+      ["来所したとき、絵の手順表を見て、かばんを置く、手を洗う、を1人でできる", "手順を3つの絵にして、動く順に壁へ貼ります。終わったら本人が絵を裏返します。止まったときは言葉をかけず、次の絵を指でさします"],
+      ["帰りの支度のとき、タイマーが鳴る前に、持ち物3つをかばんに入れられる", "持ち物の写真をかばんの横に置き、入れた物に印を付けます。はじめは10分、できたら1分ずつ短くします。早く終わった分は、好きな遊びの時間にします"]],
+      "することを3つの絵にして貼り、終わった絵を本人が裏返す", "支度の手順を見せる絵"],
+    katazuke: [/片付け|片づけ|かたづけ|散らか|出しっぱなし/, "shitaku", [NI, KE], "3か月後", [
+      ["遊びが終わったとき、写真の付いた箱に、使ったおもちゃを5つ戻せる", "箱に中身の写真を貼り、入れる場所を見て分かるようにします。はじめは職員と交代で1つずつ入れます。終わったら、次の遊びを本人が選びます"]],
+      "箱に写真を貼り、最後の3つを本人が入れる", "片づける場所の見せ方"],
+    seiketsu: [/歯みがき|歯磨き|はみがき|手洗い|手を洗|お風呂|おふろ|顔を洗|鼻をかむ|髪を洗/, "seiketsu", [KE, UN], "3か月後", [
+      ["おやつの前に、手洗いの絵を見ながら、手のひら、手の甲、指の順に洗える", "洗う順番の絵を蛇口の横に貼り、職員が隣で同じ動きをします。水の温度と勢いは本人が選びます。終わったら、洗えた所を一緒に確かめます"]],
+      "順番の絵を洗面所に貼り、隣で同じ動きをして見せる", "洗う順番の絵"],
+    tesaki: [/はさみ|ハサミ|のり(を|が)|折り紙|手先|不器用|鉛筆|えんぴつ|クレヨン/, "tesaki", [UN, NI], "6か月後", [
+      ["工作のとき、はさみで太い線の上を10センチ切れる", "1回で切り落とせる細い紙から始め、短い線、長い線へ進みます。職員が紙の端を持って向きを変えます。切った物は、その日の作品に使います"],
+      ["工作のとき、指先でシールをつまみ、決めた枠の中に10枚貼れる", "大きいシールと広い枠から始め、できたら小さくします。台紙は動かないようにとめ、好きな絵柄を本人が選びます。1日5分で終わりにします"]],
+      "1日5分、シールや洗濯ばさみで指先を使う遊びをする", "使う道具と、紙の持ち方"],
+    karada: [/転(ぶ|び|ん)|ころ(ぶ|び|ん)|バランス|姿勢|体幹|運動|縄跳び|なわとび|ボール|鉄棒|体操|ぐにゃ/, "karada", [UN], "6か月後", [
+      ["サーキット遊びのとき、平均台を職員と手をつながずに最後まで渡れる", "床に引いた線の上を歩く所から始め、低い台、平均台へ進みます。職員は横を同じ速さで歩き、手はいつでもつかめる位置に置きます。来所のたびに10分行います"],
+      ["机の活動のとき、足の裏を床に付けて、5分座った姿勢でいられる", "足が着く高さの椅子と、すべり止めのマットを使います。始める前にトランポリンを3分とびます。背中が丸くなったら、職員が背中に軽く手を当てて知らせます"]],
+      "足の裏が床に着く高さの椅子を使う", "椅子の高さと、体を動かす時間"],
+    oto: [/音(が|に|を)|うるさ|騒が|耳をふさ|大きな声が(苦手|嫌)|掃除機|放送/, "kankaku", [UN, GE], "6か月後", [
+      ["音がつらいとき、耳当てを自分で取るか、静かな場所へ行くと伝えられる", "大きな音が出る前に、絵で知らせます。耳当てを決めた場所に置き、本人がいつでも使えるようにします。静かな場所へ行けたら、戻る時間を本人と決めます"]],
+      "大きな音が出る前に知らせ、耳当てを手の届く所に置く", "音がつらいときの過ごし方"],
+    kanshoku: [/感触|触られ|さわられ|べたべた|ベタベタ|砂(が|を)|のりが|帽子|タグ|髪を切|爪/, "kankaku", [UN], "6か月後", [
+      ["感触遊びのとき、道具を使って、苦手な物に自分から1回さわれる", "さわる前に見せて、何でできているかを伝えます。スコップや手袋から始め、本人がよいと言ったら指先でさわります。やめるときの合図を先に決めておきます"]],
+      "さわる前に見せて、やめるときの合図を決めておく", "苦手な感触と、代わりの道具"],
+    suwaru: [/座っ|すわっ|席を立|席に|立ち歩|じっと|落ち着きが|動き回|うろうろ/, "suwaru", [NI, HI], "6か月後", [
+      ["はじまりの会（約10分）のあいだ、自分の椅子に座って最後まで参加できる", "会の前に絵カードで順番を確かめ、椅子の下に足型マットを置きます。3分から始め、座れたら1週間ごとに2分のばします"],
+      ["机の活動のとき、砂時計が落ちるまで（5分）、席にいられる", "始める前に体を動かす時間を5分とります。砂時計を本人の前に置き、途中で1回、道具を配る係として立つ機会を入れます。終わったら座れた時間を表に印します"]],
+      "食事のはじめの5分を砂時計で見せる", "座る時間の長さと、見せ方"],
+    tobidashi: [/飛び出|道路|手をつな|迷子|走って(行|い)|どこかへ行/, "tobidashi", [NI, KE], "6か月後", [
+      ["外へ出るとき、車道の手前の線で止まり、職員と左右を見られる", "出る前に「とまる、みる、わたる」の絵を本人と確かめます。はじめは敷地の中の線で練習します。車道側は職員が歩き、止まれたその場で言葉で伝えます"]],
+      "出かける前に「とまる、みる、わたる」を一緒に言う", "外を歩くときの約束と並び方"],
+    game: [/ゲーム|動画|ユーチューブ|YouTube|テレビ|スマホ|タブレット/, "kirikae", [NI, HI], "6か月後", [
+      ["タブレットや好きな遊びを終えるとき、タイマーが鳴ったら自分で画面を閉じられる", "始める前に終わる時刻を本人と決め、残り時間が見えるタイマーを置きます。5分前と1分前に絵で知らせます。閉じられたら、次の楽しみを本人が選びます"]],
+      "始める前に終わる時刻を本人と決め、残り時間を見せる", "終わりの知らせ方"],
+    kirikae: [/切り替え|切りかえ|切替|やめられ|終われ|おしまい|帰りたが/, "kirikae", [NI], "6か月後", [
+      ["遊びの終わりを絵カードで知らされたあと、3分以内に次の場所へ移れる", "終わる5分前と1分前に、絵カードとタイマーで知らせます。遊びかけの物は「つづき」の箱に入れ、あとで続きができるようにします。移れたら、次の活動の係を頼みます"],
+      ["1日の予定表を見て、終わった活動の札を自分で外し、次の札を読める", "来所したら、その日の活動を4つの札で並べます。1つ終わるたびに本人が札を外します。好きな活動を最後に置き、あといくつかを一緒に数えます"]],
+      "終わる5分前と1分前に知らせる", "終わりの知らせ方と、予定の見せ方"],
+    yotei: [/予定|急な|いつもと違|初めて|はじめての|見通し|行事|不安/, "kirikae", [NI, HI], "6か月後", [
+      ["予定が変わるとき、変わった所を予定表で見て、新しい活動に入れる", "変わると分かった時点で、予定表の札を本人の前で入れ替えます。変わらない所も一緒に指でさします。不安なときに行ける場所を先に決めておきます"]],
+      "予定が変わるときは、紙に書いて先に見せる", "予定の変わり目の伝え方"],
+    kodawari: [/こだわ|同じ(道|物|もの|順番)|決まった/, "kodawari", [NI], "6か月後", [
+      ["いつもの物が使えないとき、2つの中から別の物を選んで始められる", "使えないことを先に絵で知らせ、代わりを2つ見せます。週に1回、順番か色を1つだけ変える日をつくります。選べたら、終わりにいつもの物を使う時間を入れます"]],
+      "変わることを先に知らせ、代わりを2つ見せて選ばせる", "こだわりのある物と、代わりの出し方"],
+    shukudai: [/宿題|勉強|学習|集中(でき|力|が続|しな)|気が散/, "gakushu", [NI], "6か月後", [
+      ["宿題の時間に、自分で決めた1枚を、席を離れずに最後まで終えられる", "壁に向いた席を用意し、机の上は使う物だけにします。1枚を3つに折って、1段ずつ見せます。1段終わるごとに印を付け、3つたまったら休みを入れます"],
+      ["宿題を始めるとき、する順番を自分で決めて、紙に番号を書ける", "来所後に宿題を並べ、時間のかかる物とかからない物に分けます。どれから始めるかは本人が決めます。終わった番号に線を引き、残りを一緒に数えます"]],
+      "宿題を3つに分け、1つ終わるごとに印を付ける", "宿題の量と、分け方"],
+    wasuremono: [/忘れ物|忘れ(る|て)|なくす|失くす|連絡帳/, "gakushu", [NI, KE], "3か月後", [
+      ["帰る前に、持ち物の札を見ながら、かばんの中を自分で確かめられる", "持ち物の札をかばんのふたの裏に付けます。はじめは職員が札を読み、本人が物を指でさします。慣れたら、読む役も本人に任せます"]],
+      "持ち物の札をかばんに付け、寝る前に一緒に見る", "持ち物の確かめ方"],
+    kazu: [/数字|数を|数が|算数|計算|時計|お金|お釣り/, "gakushu", [NI], "6か月後", [
+      ["おやつを配るとき、人数を聞いて、同じ数だけ皿に分けられる", "3人分から始め、できたら1人ずつ増やします。はじめは数の書いた皿を並べ、1つずつ置いて確かめます。配る係を週に2回、本人に任せます"]],
+      "食器やおかずを、家族の人数だけ配る係を頼む", "数を使う場面のつくり方"],
+    moji: [/ひらがな|カタカナ|文字|字(が|を)(書|読)|読む|書くの|漢字|音読|読み書き/, "gakushu", [GE, NI], "6か月後", [
+      ["自分の名前のひらがなを、手本を見ながら枠の中に書ける", "大きな枠を指でなぞる所から始め、太いペン、鉛筆へ進みます。1日1文字、3回までにします。書けた字は、作品や持ち物の札に使います"],
+      ["好きな絵本の1ページを、文字を指でさしながら職員と交代で読める", "本人が選んだ絵本を使います。読む行だけが見える厚紙の窓を当てます。1文ずつ交代で読み、読めない字は職員がすぐ読みます"]],
+      "好きな絵本を1日1ページ、交代で読む", "読む量と、使う道具"],
+    shiji: [/指示|話を聞|話が聞|聞いて(いな|ない|くれな)|呼んでも|振り向|聞き返|理解/, "kotoba", [GE, NI], "6か月後", [
+      ["職員が名前を呼んで絵を見せたとき、1つの頼みごとを聞いて動ける", "正面で目の高さを合わせ、名前を呼んでから、絵と短い言葉で1つだけ伝えます。動けたらその場で言葉にします。5回のうち4回できたら、2つに増やします"]],
+      "名前を呼んでから、1つずつ短く伝える", "伝えるときの位置と、言葉の長さ"],
+    hatsugo: [/言葉(が|の|を|は)|ことば|話せ|しゃべ|発語|単語|二語|発音/, "kotoba", [GE], "6か月後", [
+      ["おやつのとき、ほしい物を指さしと言葉で「〇〇、ください」と伝えられる", "2つの物を見せて、本人が選ぶのを5秒待ちます。指でさしたら、職員がその名前を言って渡します。少しでも声が出たら、すぐに渡して伝わったことを見せます"],
+      ["遊びの中で、見たものや、したことを、2つの言葉をつなげて言える", "本人が言った言葉に、職員が1つ足して返します（「電車」に「電車、来たね」）。好きな絵本や電車の写真を使い、言い直しはさせません"]],
+      "本人の言葉に1つ足して返し、言い直しはさせない", "言葉の返し方と、待つ時間"],
+    tsutaeru: [/伝え(られ|ら|る|たい)|言えな|言わな|要求|助けて|てつだって|手伝って/, "kotoba", [GE, HI], "6か月後", [
+      ["困ったとき、職員に「てつだって」と言葉かカードで伝えられる", "手が止まったら、職員が「てつだって、だね」と手本を言い、カードを手元に置きます。伝えられたらすぐ手伝い、「言えたね」と返します"]],
+      "手が止まったら「てつだって」の手本を見せる", "「てつだって」の伝え方"],
+    okoru: [/怒|かんしゃく|癇癪|泣|パニック|暴れ|イライラ|いらいら|ひっくり返/, "kanjo", [GE, HI], "6か月後", [
+      ["うまくいかないとき、泣く前に職員へ「てつだって」と言葉かカードで伝えられる", "手が止まったら、職員が「てつだって、だね」と手本を言い、カードを手元に置きます。伝えられたらすぐ手伝い、「言えたね」と返します"],
+      ["気持ちが高ぶったとき、決めた場所へ移り、5分ほどで活動に戻れる", "落ち着ける場所を本人と決め、好きな物を1つ置きます。高ぶる前の様子が見えたら、絵カードで誘います。戻れたら、どんな気持ちだったかを顔の絵から選びます"]],
+      "高ぶる前の様子に気づき、「てつだって」の手本を見せる", "高ぶったときの場所と、かける言葉"],
+    kashikari: [/取ってしま|取っちゃ|取り(上げ|合)|おもちゃを取|貸し|貸せ|かして|奪/, "yakusoku", [HI, GE], "6か月後", [
+      ["自由遊びで使いたいおもちゃがあるとき、言葉か身振りで「かして」と伝えられる", "職員がすぐ隣で「かして、だよ」と手本を言い、本人がまねできたら相手に渡してもらいます。「あとで」と言われたときの待つ場所と、待つ間の遊びも決めておきます"]],
+      "きょうだいや親子で「かして」「いいよ」のやりとりをする", "貸し借りのときに使う言葉"],
+    junban: [/順番|割り込|待て|待つ|待ち/, "yakusoku", [HI, NI], "6か月後", [
+      ["遊具で遊ぶとき、足型の上に立って、自分の番が来るまで（2人分）待てる", "並ぶ場所に足型を置き、前の人数を指で一緒に数えます。1人待つ所から始めます。待っている間は、手に持てる小さな物を渡します"],
+      ["すごろくのとき、番が分かる札を見て、自分の番でサイコロを振れる", "職員と2人で始め、番の人の前に札を置きます。10分で終わる短いすごろくを使います。できたら友だちを1人加えます"]],
+      "すごろくで、番の人の前に札を置いて遊ぶ", "待つ場所と、番の見せ方"],
+    tomodachi: [/友だち|友達|ともだち|お友|一人で遊|ひとりで遊|集団|輪に|仲間|孤立/, "tomodachi", [HI, GE], "6か月後", [
+      ["自由遊びのとき、職員と一緒に、友だち1人と10分同じ遊びを続けられる", "本人の好きな遊びに、気の合う友だちを1人誘います。職員が間に座り、言葉のやりとりを手伝います。続いたら、職員は少しずつ離れます"],
+      ["集まりのとき、友だちの名前を呼んで、道具を1つ手渡せる", "配る係を週に2回任せ、はじめは職員が隣で名前を言います。写真の付いた席札を使い、だれに渡すかを見て分かるようにします"]],
+      "気の合う友だち1人と、短い時間で遊ぶ機会をつくる", "友だちとの間に入るときの言葉"],
+    make: [/負け|勝ち|勝た|一番/, "yakusoku", [HI, NI], "6か月後", [
+      ["ゲームで負けたとき、「くやしい」と言葉で言い、次の回まで席にいられる", "始める前に、負けることもあると絵で確かめます。運で決まる短いゲームから始めます。負けたら職員が「くやしいね」と手本を言い、もう1回できることを見せます"]],
+      "負けたときは「くやしいね」と言葉にして返す", "負けたときにかける言葉"],
+    hanare: [/離れ(られ|ると|な|たが)|母子分離|行き渋|行きたが|登園|登校|不登校|学校に行|甘え/, "hanare", [HI, KE], "6か月後", [
+      ["来所したとき、決めたあいさつをして、5分以内に好きな遊びを始められる", "毎回同じ職員が玄関で迎えます。手を合わせるなど、別れのあいさつを1つ決めます。最初の遊びは前の日に本人が選び、机に出しておきます"]],
+      "別れるときのあいさつを1つ決め、短く済ませる", "朝の迎え方と、最初にすること"],
+    aisatsu: [/あいさつ|挨拶|返事|ありがとう|ごめん/, "aisatsu", [HI, GE], "3か月後", [
+      ["来所したとき、職員の顔を見て、言葉か手の合図であいさつを返せる", "職員が目の高さで先にあいさつし、5秒待ちます。言葉、手を振る、手を合わせる、から本人が選びます。返せたら、その日の予定を一緒に見ます"]],
+      "言葉でなくてもよいので、あいさつの合図を1つ決める", "あいさつの合図"],
+    jishin: [/自信|どうせ|やりたが|失敗|挑戦|あきらめ|諦め/, "jishin", [HI, NI], "6か月後", [
+      ["新しい活動のとき、見る、手伝う、自分でする、から1つ選んで参加できる", "前の日に、何をするかを写真で見せます。3つの参加のしかたから本人が選びます。できた所を写真に撮り、帰りに一緒に見返します"]],
+      "できた所を1つ、その日のうちに言葉で伝える", "参加のしかたの選ばせ方"],
+    soto: [/買い物|バス(?!ケ)|電車に乗|ひとりで出か|一人で出か|留守番|お手伝い/, "soto", [NI, HI], "6か月後", [
+      ["近くの店で、買う物のメモを見て、品物を1つ選び、お金を払える", "行く前に、買う物とお金の出し方を練習します。メモには絵と値段を書きます。職員は2歩後ろを歩き、困ったときだけ横に来ます"]],
+      "買い物のとき、1つだけ本人に任せる", "外での約束と、任せること"]
+  };
+  T.jikan = [/時間がかか|遅い|間に合わ/].concat(T.shitaku.slice(1)); // ほかに当てはまらないときだけ
+  // 見つからない困りごとに使う。元の言葉は「もとになった言葉」に残る
+  var HOKA = [null, "hoka", [GE, HI], "3か月後", [
+    ["うまくいかないとき、その場を離れる前に、職員へ言葉かカードで伝えられる", "【要確認】起こりやすい場面を1週間記録し、その場面の前に職員が隣につきます。「てつだって」のカードを手元に置き、伝えられたらすぐ手伝います"],
+    ["【要確認】場面を1つ決め、手順の絵を見ながら、はじめの1つを自分でできる", "することを3つの絵に分けて見せます。はじめの1つを本人が行い、残りは職員と一緒にします。できたら、本人が行う数を1つずつ増やします"]],
+    "困る場面を1つ決め、はじめの1つを本人に任せる", "困る場面と、そのときの対応"];
+  var KIKU = {};
+  KIKU[KE] = "食事、着替え、トイレ、睡眠で手伝いがいること"; KIKU[UN] = "体の動かし方、手先、苦手な音や感触"; KIKU[NI] = "切り替え、こだわり、待つこと、数や時間の分かり方";
+  KIKU[GE] = "言葉や伝え方で、分かってもらえず困ること"; KIKU[HI] = "友だちやきょうだいとの関わり、怒ったときの様子";
+
+  var KOMARU = /ない|ず(、|に|$)|せん|苦手|難し|むずかし|嫌|いや(が|だ)|困|泣|怒|かかる|かかり|しまう|しまい|ちゃう|ちゃい|ほしい|欲しい|心配|不安|すぎ|立つ|立ち歩|飛び出|叩|たたく|こだわ|なくす|忘れ|パニック|暴れ|遅|弱/;
+  var YOI = /好き|得意|上手|できます|できている|できた|ようになりました|集中(する|でき(る|ま)|して)|楽し|喜/;
+  function clauses(text, who) {
+    var out = [];
+    String(text || "").split(/[。！？!?\n]+/).forEach(function (s) {
+      s = s.trim(); if (!s || /^〔.*〕$/.test(s)) return;
+      var w = who || (/^(本人|子ども|T|[A-Z])(は|が|も|の気持ち)/.test(s) || /本人(は|が)/.test(s) ? "本人" : "保護者");
+      // 声で入れた文は読点がないので、長いときは話のつなぎ目でも分ける
+      s.split(/、/).forEach(function (c) { (c.length > 24 ? c.replace(/(なくて|んです|けれど|けど|のに|がって|しまって|ので)/g, "$1\u0001").split("\u0001") : [c]).forEach(function (c) { c = c.trim().replace(/^(でも|あと|それと|それから|そして)/, ""); if (c.length > 1) out.push({ t: c, s: s, who: w }); }); });
+    });
+    return out;
+  }
+  function quote(c, at) { // 元の文から、一字一句そのままで40字まで
+    var s = c.t.length < 10 && c.s.length <= 40 ? c.s : c.t; if (s.length <= 40) return s;
+    at = Math.max(0, s.search(at)); var b = Math.max(0, Math.min(at - 14, s.length - 40)); return s.slice(b, b + 40);
+  }
+  function komaru(c) { // 困りごとか。ことばだけ（「着替え」）のときも困りごととして扱う
+    if (KOMARU.test(c.t)) return true; if (YOI.test(c.t)) return false; return KOMARU.test(c.s) || !YOI.test(c.s);
+  }
+  function sukina(all) {
+    for (var i = 0; i < all.length; i++) {
+      var m = all[i].t.match(/([ァ-ヶー]{2,10}|[一-龠々]{1,5}[ぁ-ん]{0,2}?)(?:の絵本|のおもちゃ)?(?:(?:が|は|も)?(?:大好き|好き)(?!嫌|きら)|(?:で|を|と)(?:遊び|読み|見|し)たい|には?[0-9０-９]*分?(?:ほど|くらい|ぐらい)?集中)/);
+      if (m && !/^(本人|保護者|今|最近|給食|自分|何|誰|人|物|事)/.test(m[1])) return m[1];
+    }
+    return "";
+  }
+  function get(id) { return T[id] || HOKA; }
+  function row(id, v, q, like) {
+    var t = get(id), a = t[4][v % t[4].length], s = a[1];
+    if (like && !/好き|できたら/.test(s) && s.length + like.length < 92) s += "。できたら、好きな" + like + "の時間につなげます";
+    return { komoku: "本人支援", mokuhyo: a[0], shien: s, ryoiki: t[2].slice(), jiki: t[3], tantou: "【要確認】担当の職員", ryui: "", yusen: "", konkyo: q, kata: { t: id, v: v, like: like } };
+  }
+  // 命や虐待に関わる言葉。ふつうの困りごととして文例を当てない
+  var KIKEN = /死にたい|死ぬ|消えたい|いなくなりたい|虐待|あざ(が|を)|殴ら|殴る|リストカット|手首を切/;
+  var SHIRASE = "安全に関わる言葉があります。計画の前に、管理者と児発管へすぐ知らせてください";
+  function make(input) {
+    var kiken = KIKEN.test(input.mendan + "\n" + input.yousu), safe = function (c) { return !KIKEN.test(c.s); };
+    var a = clauses(input.mendan).filter(safe), b = clauses(input.yousu, "事業所").filter(safe), all = a.concat(b), found = [], used = {}, hit = [];
+    if (!all.length) return { stop: kiken ? SHIRASE + "。" : "文が短すぎます。困っていることを、ひとこと入れてください。" };
+    all.forEach(function (c, n) {
+      if (!komaru(c)) return;
+      for (var id in T) if (T[id][0].test(c.t) && !(used[T[id][1]])) { used[T[id][1]] = 1; hit[n] = 1; found.push({ id: id, c: c, n: n, q: c.who + "：『" + quote(c, T[id][0]) + "』" }); break; } else if (T[id][0].test(c.t)) { hit[n] = 1; break; }
+    });
+    // どの文例にも合わなかった困りごとを、1つだけ拾う
+    if (found.length < 3) for (var i = 0; i < all.length; i++) if (!hit[i] && all[i].t.length > 3 && KOMARU.test(all[i].t) && !found.some(function (f) { return f.c.s === all[i].s; })) { found.push({ id: "hoka", c: all[i], n: i, q: all[i].who + "：『" + quote(all[i], /$/) + "』" }); break; }
+    var none = !found.length; if (none) { var c0 = all[0]; found.push({ id: "hoka", c: c0, n: 0, q: c0.who + "：『" + quote(c0, /$/) + "』" }); }
+    // 5行まで。先に出た2つを残し、あとは5領域が広がる物から選ぶ
+    var pick = found.splice(0, 2), have = {}; pick.forEach(function (f) { get(f.id)[2].forEach(function (r) { have[r] = 1; }); });
+    while (pick.length < 5 && found.length) {
+      found.sort(function (x, y) { var g = function (f) { return get(f.id)[2].filter(function (r) { return !have[r]; }).length; }; return g(y) - g(x) || x.n - y.n; });
+      var f = found.shift(); pick.push(f); get(f.id)[2].forEach(function (r) { have[r] = 1; });
+    }
+    var like = sukina(all), seen = {}, rows = pick.map(function (f, i) { var v = 0, t = get(f.id); while (v < t[4].length - 1 && seen[t[4][v][0]]) v++; seen[t[4][v][0]] = 1; var r = row(f.id, v, f.q, i === 0 ? like : ""); r.yusen = String(i + 1); return r; });
+    var first = get(pick[0].id), kou = /放課後/.test(input.service) || /小[1-6１-６]|小学[1-6１-６]|年生/.test(input.age || ""), ba = kou ? "学校" : "園";
+    rows.push({ komoku: "家族支援", mokuhyo: "家で、" + first[5] + "関わりを、保護者が週に3回続けられる", shien: "月1回の面談で、事業所でのやり方を実際に見てもらいます。家での様子を聞き、うまくいかない所はやり方を変えて伝えます", ryoiki: [], jiki: "6か月後", tantou: "児発管、保護者", ryui: "", yusen: "", konkyo: pick[0].q });
+    var en = all.filter(function (c) { return /園|学校|小学|先生|入学|就学/.test(c.t); })[0];
+    rows.push({ komoku: "移行支援", mokuhyo: ba + "と、" + first[6].replace(/と、/g, "と") + "をそろえる", shien: "保護者の了解を得て、事業所でうまくいったやり方を書いて" + ba + "の先生へ渡します。学期に1回、" + ba + "での様子を電話で聞き、支援内容を見直します", ryoiki: [], jiki: "6か月後", tantou: "児発管、【要確認】" + ba + "の先生", ryui: "", yusen: "", konkyo: en ? en.who + "：『" + quote(en, /園|学校|小学|先生/) + "』" : "" });
+    // ほかの欄
+    var negai = a.filter(function (c) { return /ほしい|欲しい|[^み]たい(です|と|$)/.test(c.t); }), uniq = {}, iko = negai.map(function (c) { return c.s.length <= 60 ? c : { s: c.t, who: c.who }; }).filter(function (c) { if (uniq[c.s]) return false; uniq[c.s] = 1; return true; }).slice(0, 4).map(function (c) { return "・" + c.s + "（" + c.who + "）"; });
+    if (!iko.some(function (t) { return /（保護者）$/.test(t); })) iko.unshift("・" + (none || pick[0].c.who === "事業所" ? "" : "「" + pick[0].c.t + "」　") + "【要確認】どうなってほしいか（保護者）");
+    if (!iko.some(function (t) { return /（本人）$/.test(t); })) iko.push("・【要確認】本人の気持ち（本人）");
+    var tsuyo = all.filter(function (c) { return YOI.test(c.t) && !KOMARU.test(c.t); })[0];
+    var kaku = []; if (none) kaku.push("困っていることが見当たりません。いつ、どこで、どうなるかを聞き足す"); if (kiken) kaku.unshift(SHIRASE);
+    if (pick.some(function (f) { return f.id === "jisho"; })) kaku.push("けがのおそれがある様子があります。医療や専門職への相談が要るかを児発管に確かめる");
+    [KE, UN, NI, GE, HI].forEach(function (r) { if (!have[r]) kaku.push("「" + r + "」がまだありません。聞き足す：" + KIKU[r]); });
+    kaku.push("今どこまでできているかを見て、目標が1段上になっているか確かめる");
+    return {
+      iko: iko.join("\n"),
+      hoshin: (tsuyo ? "「" + tsuyo.t.replace(/(です)?(が|けど|ので)$/, "") + "」という姿があります。" : "【要確認】得意なこと、好きなこと。") + (none ? "【要確認】手助けが要る場面。" : "一方で、「" + pick[0].c.t + "」" + (pick[1] ? "、「" + pick[1].c.t + "」" : "") + "という様子があり、手助けが要ります。") + "することを絵や手本で見せ、できる所を少しずつ広げます。うまくいったやり方は、家庭と" + ba + "にも伝えます。",
+      choki: "困ったときに自分から手助けを求めながら、身の回りのことや活動に、最後まで取り組める。", tanki: rows.slice(0, 2).map(function (r) { return "・" + r.mokuhyo; }).join("\n"), rows: rows, kakunin: kaku
+    };
+  }
+  function next(r) { var k = r.kata, n = row(k.t, (k.v + 1) % get(k.t)[4].length, r.konkyo, k.like); n.komoku = r.komoku; n.tantou = r.tantou; n.ryui = r.ryui; n.yusen = r.yusen; return n; }
+  return { make: make, next: next, count: function (id) { return get(id)[4].length; }, T: T, HOKA: HOKA };
+})();
 (function () {
   "use strict";
-  var MODE = document.documentElement.getAttribute("data-mode"), SERVER = MODE === "server", WEB = MODE === "web"; // server＝スタッフ用アプリ（合言葉つき）、web＝だれでも開ける版（AI なし。見本の下書きだけ）、なし＝アーティファクト版
+  var MODE = document.documentElement.getAttribute("data-mode"), SERVER = MODE === "server", WEB = MODE === "web"; // server＝スタッフ用アプリ（合言葉つき）、web＝だれでも開ける版（AI なし。kata.js の文例集から組み立てる）、なし＝アーティファクト版
   var RYOIKI = ["健康や生活", "運動や感覚", "認知や行動", "言語やコミュニケーション", "人間関係や社会性"];
   var KOMOKU = ["本人支援", "本人支援・移行支援", "家族支援", "移行支援", "地域支援・地域連携"];
   var VAGUE = ["仲良く", "しっかり", "適切に", "楽しく", "落ち着いて", "きちんと", "ちゃんと", "見守る", "見守り", "声かけをする", "個別に対応"];
@@ -323,6 +547,11 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
       (KOMOKU.indexOf(r.komoku) < 0 ? KOMOKU.concat(r.komoku) : KOMOKU).forEach(function (k) { var o = el("option", null, k); o.selected = k === r.komoku; sel.appendChild(o); });
       sel.addEventListener("change", function () { r.komoku = sel.value; if (!isHonnin(r)) { r.ryoiki = []; r.yusen = ""; } renderRows(); renderChecks(); save(); });
       head.append(el("h3", null, String(i + 1)), sel, del); card.appendChild(head);
+      if (r.kata && KATA.count(r.kata.t) > 1) {
+        var alt = el("button", "mini", "別の案にする"); alt.type = "button"; alt.style.justifySelf = "start";
+        alt.addEventListener("click", function () { state.out.rows[i] = KATA.next(r); renderRows(); renderChecks(); save(); });
+        card.appendChild(alt);
+      }
       card.appendChild(field("具体的な達成目標", (r.komoku === "家族支援" ? "家族" : "子ども") + "ができている姿", r.mokuhyo, 2, function (v) { r.mokuhyo = v; }, id + "mokuhyo"));
       card.appendChild(field("支援内容", "職員がすること", r.shien, 3, function (v) { r.shien = v; }, id + "shien"));
       card.appendChild(konkyoBox(r));
@@ -381,14 +610,18 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
     if (yk) add("ask", "【要確認】が " + yk + " か所残っています");
     if (!ul.children.length) add("ok", "抜けはありません");
     var kl = $("kakunin"), ks = state.out.kakunin || []; kl.textContent = "";
-    ks.forEach(function (q) { kl.appendChild(el("li", "ask", q)); }); $("kakuninBox").hidden = !ks.length;
+    ks.forEach(function (q) { kl.appendChild(el("li", /^安全/.test(q) ? "ng" : "ask", q)); }); $("kakuninBox").hidden = !ks.length;
   }
   function renderInputs() { INPUTS.forEach(function (k) { $("in-" + k).value = state.input[k] || ""; autosize($("in-" + k)); }); $("exampleNote").hidden = !state.example; if (state.input.zenkai) $("zenkaiBox").open = true;  }
   function renderAll() { renderInputs(); renderTop(); renderRows(); renderChecks(); $("btnUndo").hidden = !prev; }
 
   INPUTS.forEach(function (k) {
     var t = $("in-" + k);
-    t.addEventListener("input", function () { state.input[k] = t.value; if (t.tagName === "TEXTAREA") autosize(t); save(); });
+    t.addEventListener("input", function () {
+      if (state.example) { // 自分で入れ始めたら、見本の子の話が混ざらないように、ほかの欄と下書きを消す
+        var v = t.value; state = blank(); prev = null; state.input[k] = v; renderInputs(); renderTop(); renderRows(); renderChecks(); $("btnUndo").hidden = true;
+      }
+      state.input[k] = t.value; if (t.tagName === "TEXTAREA") autosize(t); save(); });
     t.addEventListener("change", function () { state.input[k] = t.value; save(); renderRows(); renderChecks(); });
   });
   $("btnStart").addEventListener("click", function () { state = blank(); prev = null; renderAll(); save(); $("in-mendan").focus(); });
@@ -397,7 +630,7 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
     renderRows(); renderChecks(); save(); $("r" + (state.out.rows.length - 1) + "-mokuhyo").focus();
   });
   $("btnUndo").addEventListener("click", function () { if (!prev) return; state.out = prev; prev = null; renderAll(); save(); });
-  twice($("btnClear"), "もう一度押すと、全部消えます", function () { state = blank(); prev = null; if (WEB) { state.input = clone(EXAMPLE.input); state.example = true; } /* 公開版は見本に戻す */ drop(KEY); renderAll(); window.scrollTo(0, 0); });
+  twice($("btnClear"), "もう一度押すと、全部消えます", function () { state = blank(); prev = null; drop(KEY); renderAll(); window.scrollTo(0, 0); });
   $("btnCopyAll").addEventListener("click", function () {
     var o = state.out, t = TOP.map(function (f) { return "■" + f.label + "\n" + (o[f.k] || ""); });
     o.rows.forEach(function (r, i) {
@@ -416,13 +649,14 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
       rows: d.rows.slice(0, 10).map(function (r) {
         r = r || {}; var k = str(r.komoku) || "本人支援", h = k.indexOf("本人支援") === 0;
         return { komoku: k, mokuhyo: str(r.mokuhyo), shien: str(r.shien), ryoiki: h && Array.isArray(r.ryoiki) ? r.ryoiki.map(str).filter(function (x) { return RYOIKI.indexOf(x) >= 0; }) : [],
-          jiki: str(r.jiki), tantou: str(r.tantou), ryui: str(r.ryui), yusen: h ? str(r.yusen) : "", konkyo: str(r.konkyo) };
+          jiki: str(r.jiki), tantou: str(r.tantou), ryui: str(r.ryui), yusen: h ? str(r.yusen) : "", konkyo: str(r.konkyo), kata: r.kata && typeof r.kata.t === "string" ? { t: r.kata.t, v: +r.kata.v || 0, like: str(r.kata.like) } : undefined };
       }),
       kakunin: Array.isArray(d.kakunin) ? d.kakunin.map(str).slice(0, 12) : []
     };
   }
   var sample = null, pass = "", busy = false;
-  function setBusy(b) { busy = b; var off = b || (!SERVER && !WEB && !sample); $("btnMake").disabled = off; $("btnFix").disabled = off; }
+  function bunrei() { return !SERVER && !sample; } // AI が使えないときは、文例集から組み立てる
+  function setBusy(b) { busy = b; $("btnMake").disabled = b; $("btnFix").disabled = b; $("fixBox").hidden = bunrei(); $("webNote").hidden = !bunrei(); $("dataNote").textContent = bunrei() ? "入れた文字はどこにも送られません。" : "入れた内容は、下書きを作るために外部の AI サービスへ送られます。"; }
 
   // アーティファクト版：開いた人のアカウントで頼む
   var RULES = "";
@@ -457,25 +691,18 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
       return JSON.parse(text);
     });
   }
-  // web 版：外には何も送らない。見本の子のときだけ、用意した下書きを出す
-  function askWeb(body) {
-    return new Promise(function (ok, ng) {
-      setTimeout(function () {
-        if (!body.fix && body.input.mendan === EXAMPLE.input.mendan && body.input.yousu === EXAMPLE.input.yousu) ok(clone(EXAMPLE.out));
-        else ng(fail("この公開版で下書きが出るのは、見本の子だけです。"));
-      }, 900);
-    });
-  }
+  // 文例集から組み立てる：外には何も送らない
+  function askKata(body) { return new Promise(function (ok, ng) { setTimeout(function () { var d = KATA.make(body.input); if (d.stop) ng(fail(d.stop)); else ok(d); }, 400); }); }
   function ask(fix, st) {
     if (busy) return; micStop();
     var long = INPUTS.concat("fix").filter(function (k) { return str(k === "fix" ? fix : state.input[k]).length > LIMITS[k]; })[0];
     if (long) { st.textContent = "「" + LABELS[long] + "」が長すぎます（" + LIMITS[long].toLocaleString() + "文字まで）。大事な所にしぼってください。"; return; }
     var body = { input: state.input }; if (fix) { body.fix = fix; body.current = state.out; }
-    setBusy(true); st.classList.add("machi"); st.textContent = WEB ? "見本の下書きを用意しています" : "材料を読んでいます（1〜2分かかることがあります）";
-    (SERVER ? askServer : WEB ? askWeb : askSample)(body, function (n) { st.textContent = "書いています（" + n.toLocaleString() + "文字）"; }).then(function (d) {
+    setBusy(true); st.classList.add("machi"); st.textContent = bunrei() ? "下書きを組み立てています" : "材料を読んでいます（1〜2分かかることがあります）";
+    (SERVER ? askServer : bunrei() ? askKata : askSample)(body, function (n) { st.textContent = "書いています（" + n.toLocaleString() + "文字）"; }).then(function (d) {
       var next = normalize(d); if (state.out.rows.length && !state.example) prev = clone(state.out);
-      state.out = next; state.example = false; renderAll(); save();
-      st.textContent = "下書きができました。"; $("in-fix").value = "";
+      state.out = next; renderAll(); save();
+      var ab = (next.kakunin || []).filter(function (q) { return /^安全/.test(q); })[0]; st.textContent = ab || "下書きができました。"; $("in-fix").value = "";
       $("h-chk").scrollIntoView({ block: "start" });
     }).catch(function (e) { st.textContent = e && e.shown ? e.message : "うまく作れませんでした。電波を確かめて、もう一度押してください。"; })
       .then(function () { st.classList.remove("machi"); setBusy(false); });
@@ -518,6 +745,7 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
   }
   function micOn(m) {
     if (cur) { var old = cur; engine.stop(); micOff("", old); }
+    if (state.example) { state = blank(); prev = null; renderAll(); save(); }
     cur = m; m.btn.textContent = "止める"; m.btn.setAttribute("aria-pressed", "true"); m.line.hidden = false; m.line.className = "kiki on"; m.line.textContent = "聞いています。話してください";
     engine.start();
   }
@@ -587,9 +815,7 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
       }).catch(function () { st.textContent = "つながりません。電波を確かめてください。"; });
     });
     $("btnLogout").addEventListener("click", function () { pass = ""; drop(PKEY); showApp(false); window.scrollTo(0, 0); });
-  } else if (WEB) {
-    $("webNote").hidden = false; $("dataNote").textContent = "入れた文字はどこにも送られません。";
-  } else $("noAi").hidden = false;
+  }
 })();
 </script>
 </body>
