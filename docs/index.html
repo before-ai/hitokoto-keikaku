@@ -91,7 +91,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #7db898;border-color:v
 .koe[aria-pressed=true]{background:var(--aka);border-color:var(--aka);color:#fff}.koe[aria-pressed=true]::before{width:11px;height:11px;border-radius:2px;background:#fff}
 .kiki{font-size:14px;line-height:1.7;color:var(--sumi-2);margin-top:8px}.kiki.on{background:var(--aka-usui);color:var(--sumi);border-radius:4px;padding:8px 12px}
 .btns:empty{display:none}textarea+.btns{margin-top:8px}.kazu+.btns{margin-top:2px}.btns+div .oshirase{margin-top:8px}
-.roku::before{width:0;height:0;border-radius:0;background:none;border-left:11px solid var(--midori);border-block:7px solid transparent}#rokuNow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#rokuBox .oshirase{margin-top:8px}
+.roku::before{width:0;height:0;border-radius:0;background:none;border-left:11px solid var(--midori);border-block:7px solid transparent}#rokuNow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.mojiwaku{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:24px;align-items:start;padding-block:24px 80px}#rokuAudio{width:100%;margin-top:6px}#rokuChui{font-size:14px}
+.ten{list-style:disc;padding-left:1.3em}.ten li{padding:2px 0}.ten li::marker{color:var(--midori)}
 a.mini{display:inline-flex;align-items:center;text-decoration:none}
 
 /* 読むページ */
@@ -104,10 +105,12 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
 .plan-row>header .mini{margin-left:auto;flex:none;white-space:nowrap}
 
 @media(max-width:960px){
-  .dogu{grid-template-columns:minmax(0,1fr);gap:28px}
+  .dogu,.mojiwaku{grid-template-columns:minmax(0,1fr);gap:28px}
   
 }
 @media(max-width:640px){
+  .atama .naka{gap:10px;padding-inline:14px}.yago{gap:6px}.yago svg{width:26px;height:26px}.yago b{font-size:16px!important;white-space:nowrap}.annai{gap:14px}.annai a{font-size:13px;flex:none}
+
   .kami{padding:18px 16px 22px}.kami>h2,.midashi{margin-inline:-16px;padding-inline:16px}.plan-row{padding-inline:14px}.plan-row>header{margin-inline:-14px;padding-inline:14px}
   .hyo,.hyo tbody,.hyo tr,.hyo td,.hyo th{display:block;width:auto!important}.hyo thead{display:none}
   .hyo tr{border:1px solid var(--sen);margin-bottom:10px}.hyo th,.hyo td{border:0;padding:8px 14px}.hyo td[data-l]::before{content:attr(data-l) "：";font-size:13px;color:var(--sumi-2);font-weight:700}
@@ -119,7 +122,7 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
 <body>
 <header class="atama"><div class="naka">
   <a class="yago" href="#home"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 3h24a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H17l-7 6v-6H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#23774f"/><path d="M9 11h16M9 18h9" stroke="#fff" stroke-width="3"/></svg><b>ひとこと計画</b></a>
-  <nav class="annai" aria-label="ページ"><a href="#home">下書き</a><a href="#writing">書き方</a></nav>
+  <nav class="annai" aria-label="ページ"><a href="#home">下書き</a><a href="#moji" id="navMoji" hidden>文字起こし</a><a href="#writing">書き方</a></nav>
 </div></header>
 <main>
 <div data-view="home">
@@ -135,9 +138,7 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
       <h2 id="h-in">聞いたこと・見たこと</h2>
       <div id="exampleNote" class="oshirase" hidden>見本（架空の子）が入っています。<div style="margin-top:8px"><button id="btnStart" type="button" class="mini">消して始める</button></div></div>
       <div><label for="in-mendan">保護者・本人から聞いたこと<span class="hint">聞いた言葉のまま。名前・園・学校はイニシャルで</span></label>
-        <textarea id="in-mendan" rows="8"></textarea><div class="btns" id="koeMendan"></div><div id="rokuBox" hidden><input type="file" id="rokuFile" accept="audio/*,.m4a,.mp3,.wav" hidden>
-          <div id="rokuMae" class="oshirase" hidden><p class="lab">録音から入れる前に</p><ul class="ten"><li>ボイスレコーダーのアプリに「文字起こし」ボタンがあれば、そちらが速くて正確です。出た文字をここに貼ってください</li><li>音声は送られません。この端末の中で文字にします</li><li id="rokuMb"></li><li>終わるまで、この画面を開いたままにしてください</li></ul><div class="btns" style="margin-top:10px"><button type="button" class="mini koe" id="rokuErabu">録音を選ぶ</button><button type="button" class="mini" id="rokuYame">やめる</button></div></div>
-          <div id="rokuNow" class="kiki on" hidden><span id="rokuSay" role="status"></span> <button type="button" class="mini" id="rokuStop">中止</button></div><p id="rokuEnd" class="kiki" role="status"></p></div><p class="hint" id="koeNashi" hidden>声で入れるときは、キーボードのマイクを使ってください。</p>
+        <textarea id="in-mendan" rows="8"></textarea><div class="btns" id="koeMendan"></div><p class="hint" id="koeNashi" hidden>声で入れるときは、キーボードのマイクを使ってください。</p>
         <details class="kiku"><summary>何を聞けばいいか</summary><ol>
           <li>家でいちばん困っていること。いつ、どこで、どうなるか</li><li>そのとき、どうしているか</li><li>最近できるようになったこと</li><li>好きな遊び、夢中になるもの</li><li>半年後、どうなっていてほしいか</li><li>本人がしたいと言っていること</li><li>園や学校での様子</li></ol></details></div>
       <div><label for="in-yousu">事業所で見た様子<span class="hint">今どこまでできているか</span></label><textarea id="in-yousu" rows="4"></textarea><div class="btns" id="koeYousu"></div></div>
@@ -160,6 +161,21 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
       <div class="btns"><button id="btnClear" type="button" class="mini aka">入力と下書きを消す</button><button id="btnLogout" type="button" class="mini" hidden>合言葉を忘れさせる</button></div>
     </section>
   </div>
+</div></div>
+
+<div data-view="moji" hidden>
+<div class="tobira"><div class="naka"><h1>文字起こし</h1><p>録音を選ぶと、この端末の中で文字にします。録音はどこにも送られません。</p></div></div>
+<div class="naka mojiwaku">
+  <section class="kami" aria-labelledby="h-roku"><h2 id="h-roku">録音</h2>
+    <input type="file" id="rokuFile" accept="audio/*,.m4a,.mp3,.wav" hidden>
+    <button type="button" class="btn" id="rokuErabu">録音を選ぶ</button>
+    <div id="rokuNow" class="kiki on" hidden><span id="rokuSay" role="status"></span> <button type="button" class="mini" id="rokuStop">中止</button></div>
+    <p id="rokuEnd" class="status" role="status"></p>
+    <div id="kikuBox" hidden><p class="lab" id="rokuName"></p><audio id="rokuAudio" controls preload="metadata"></audio></div>
+    <ul class="ten" id="rokuChui"><li id="rokuMb">はじめの1回だけ、部品を読み込みます。Wi-Fi で使ってください</li><li>終わるまで、この画面を開いたままにしてください</li><li>長さはスマホで30分、パソコンで60分まで</li><li>ボイスレコーダーに「文字起こし」ボタンがあれば、そちらが速くて正確です。出た文字は「文字」の欄に貼れます</li></ul></section>
+  <section class="kami" aria-labelledby="h-moji"><h2 id="h-moji">文字</h2>
+    <div><label for="moji" class="hint">聞き間違いと名前を直してください。[ ] は録音の時間です。だれの声かは分かれません</label><textarea id="moji" rows="16"></textarea><div class="btns" id="koeMoji"></div></div>
+    <div class="btns"><button type="button" class="btn ko" id="mojiGo">下書きに入れる</button><button type="button" class="mini" id="mojiCopy">コピー</button><button type="button" class="mini" id="mojiSave">ファイルに保存</button><button type="button" class="mini aka" id="mojiClear">消す</button></div><p id="mojiSt" class="status" role="status"></p></section>
 </div></div>
 
 <div data-view="writing" hidden>
@@ -479,7 +495,7 @@ var ROKUON = (function () {
         var left = k ? Math.ceil((Date.now() - t0) / k * (parts.length - k) / 60000) : 0;
         say("文字にしています（" + k + " / " + parts.length + (left ? "、あと約" + left + "分" : "") + "）");
         if (r < 0.0015) continue; // 無音
-        var d = await ask({ x: seg }, [seg.buffer]), t = seiri(d.text || ""); if (t) { put(t, n === 0); n += t.length; }
+        var d = await ask({ x: seg }, [seg.buffer]), t = seiri(d.text || ""); if (t) { put(t, Math.round(parts[k][0] / 16000)); n += t.length; }
       }
       if (!n) throw E("話し声を聞き取れませんでした。");
       return pl;
@@ -534,7 +550,7 @@ var ROKUON = (function () {
   function drop(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
   /* ── ページの切り替え（# の名前で決める） ── */
-  var VIEWS = ["home", "writing"]; // 前の版の #draft などは home を開く
+  var VIEWS = ["home", "moji", "writing"]; // 前の版の #draft などは home を開く
   function route(first) {
     var v = location.hash.slice(1); if (VIEWS.indexOf(v) < 0) v = "home";
     document.querySelectorAll("[data-view]").forEach(function (d) { d.hidden = d.getAttribute("data-view") !== v; });
@@ -816,7 +832,7 @@ var ROKUON = (function () {
   }
   function micOn(m) {
     if (cur) { var old = cur; engine.stop(); micOff("", old); }
-    if (state.example) { state = blank(); prev = null; renderAll(); save(); }
+    if (state.example && m.ta.id !== "moji") { state = blank(); prev = null; renderAll(); save(); }
     cur = m; m.btn.textContent = "止める"; m.btn.setAttribute("aria-pressed", "true"); m.line.hidden = false; m.line.className = "kiki on"; m.line.textContent = "聞いています。話してください";
     engine.start();
   }
@@ -864,28 +880,45 @@ var ROKUON = (function () {
     return { start: function () { on = true; quick = 0; if (cur) cur.fresh = true; try { run(); } catch (e) { on = false; micOff("声の入力を始められませんでした。もう一度押してください。"); } },
       stop: function () { on = false; try { rec.stop(); } catch (e) { micOff(""); } var r = rec; setTimeout(function () { if (cur && r === rec && !on) micOff(""); }, 1500); } };
   }
-  /* ── 録音から入れる（アーティファクト版は、外の部品を読み込めないので出さない） ── */
+  /* ── 文字起こしのページ（アーティファクト版は、外の部品を読み込めないので出さない） ── */
+  var MOKEY = "ruana-moji-v1", rokuNow = false;
+  function jikan(s) { return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+  function mojiOnly(t) { return t.replace(/^\[\d+:\d\d\] ?/gm, "").trim(); }
   if (MODE !== null && ROKUON.ok) {
-    var rb = el("button", "mini koe roku", "録音から入れる"); rb.type = "button"; $("rokuBox").hidden = false; $("koeMendan").appendChild(rb);
-    var rokuNow = false, fin = function (m) { rokuNow = false; rb.disabled = false; $("rokuNow").hidden = true; $("rokuEnd").textContent = m; };
-    rb.addEventListener("click", function () {
-      micStop(); $("rokuEnd").textContent = ""; $("rokuMae").hidden = false; $("rokuMb").textContent = "使えるか確かめています";
-      ROKUON.plans().then(function (p) { $("rokuMb").textContent = "はじめの1回だけ、約" + p[0].mb + "MBを読み込みます。Wi-Fi で使ってください" + (p[0].good ? "" : "。この端末では聞き間違いが多めです。パソコンの Chrome の方が正確です"); });
-    });
-    $("rokuYame").addEventListener("click", function () { $("rokuMae").hidden = true; });
+    $("navMoji").hidden = false;
+    var go = el("a", "mini koe roku", "録音を文字にする"); go.href = "#moji"; $("koeMendan").appendChild(go);
+    var moji = $("moji"), audio = $("rokuAudio"), aurl = "", fname = "", mst = function (m) { $("mojiSt").textContent = m; };
+    try { moji.value = localStorage.getItem(MOKEY) || ""; } catch (e) {}
+    moji.addEventListener("input", function () { store(MOKEY, moji.value); });
+    ROKUON.plans().then(function (p) { $("rokuMb").textContent = "はじめの1回だけ、約" + p[0].mb + "MBを読み込みます。Wi-Fi で使ってください" + (p[0].good ? "" : "。この端末では聞き間違いが多めです。パソコンの Chrome の方が正確です"); });
     $("rokuErabu").addEventListener("click", function () { $("rokuFile").click(); });
     $("rokuStop").addEventListener("click", function () { ROKUON.stop(); });
     $("rokuFile").addEventListener("change", function () {
       var f = this.files[0]; this.value = ""; if (!f || rokuNow) return;
-      rokuNow = true; rb.disabled = true; $("rokuMae").hidden = true; $("rokuNow").hidden = false; $("rokuEnd").textContent = "";
-      if (state.example) { state = blank(); prev = null; renderAll(); save(); }
-      ROKUON.run(f, function (m) { $("rokuSay").textContent = m; }, function (t, first) {
-        var ta = $("in-mendan"); ta.value += (first && ta.value ? "\n" : "") + t; ta.dispatchEvent(new Event("input")); ta.scrollTop = ta.scrollHeight;
-      }).then(function () { fin("文字にしました。聞き間違いと、名前が入っていないかを見て直してください。だれの声かは分かれません"); }, function (e) { fin(e && e.shown ? e.message : "うまくいきませんでした。もう一度試してください。"); });
+      micStop(); rokuNow = true; $("rokuErabu").disabled = true; $("rokuNow").hidden = false; $("rokuEnd").textContent = ""; mst("");
+      if (aurl) URL.revokeObjectURL(aurl); aurl = URL.createObjectURL(f); audio.src = aurl; $("kikuBox").hidden = false; $("rokuName").textContent = fname = f.name;
+      var fin = function (m) { rokuNow = false; $("rokuErabu").disabled = false; $("rokuNow").hidden = true; $("rokuEnd").textContent = m; };
+      ROKUON.run(f, function (m) { $("rokuSay").textContent = m; }, function (t, s) {
+        moji.value += (moji.value && !/\n$/.test(moji.value) ? "\n" : "") + "[" + jikan(s) + "] " + t; store(MOKEY, moji.value); moji.scrollTop = moji.scrollHeight;
+      }).then(function () { fin("文字にしました。録音を聞きながら直せます。"); }, function (e) { fin(e && e.shown ? e.message : "うまくいきませんでした。もう一度試してください。"); });
     });
+    $("mojiGo").addEventListener("click", function () {
+      var t = mojiOnly(moji.value); if (!t) { mst("まだ文字がありません。"); return; }
+      if (rokuNow) { mst("文字にしている途中です。終わってから押してください。"); return; }
+      if (state.example) { state = blank(); prev = null; }
+      var now = state.input.mendan.trim(); if (now.indexOf(t) < 0) state.input.mendan = now ? now + "\n" + t : t;
+      renderAll(); save(); location.hash = "#home";
+    });
+    $("mojiCopy").addEventListener("click", function () { copyText(moji.value, $("mojiCopy")); });
+    $("mojiSave").addEventListener("click", function () {
+      if (!moji.value.trim()) { mst("まだ文字がありません。"); return; }
+      var d = new Date(), l = el("a"), u = URL.createObjectURL(new Blob(["﻿" + moji.value], { type: "text/plain;charset=utf-8" }));
+      l.href = u; l.download = (fname ? fname.replace(/\.[^.]+$/, "") : "面談") + "_文字起こし_" + d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2) + ".txt"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+    });
+    twice($("mojiClear"), "もう一度押すと消えます", function () { if (rokuNow) ROKUON.stop(); moji.value = ""; drop(MOKEY); audio.removeAttribute("src"); audio.load(); $("kikuBox").hidden = true; $("rokuEnd").textContent = ""; fname = ""; mst(""); });
   }
   function micStop() { if (cur && engine) engine.stop(); }
-  micAdd($("in-mendan"), $("koeMendan")); micAdd($("in-yousu"), $("koeYousu"));
+  micAdd($("in-mendan"), $("koeMendan")); micAdd($("in-yousu"), $("koeYousu")); micAdd($("moji"), $("koeMoji"));
   window.addEventListener("hashchange", micStop);
   document.addEventListener("visibilitychange", function () { if (document.hidden) micStop(); });
 
