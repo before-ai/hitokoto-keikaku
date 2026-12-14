@@ -91,6 +91,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #7db898;border-color:v
 .koe[aria-pressed=true]{background:var(--aka);border-color:var(--aka);color:#fff}.koe[aria-pressed=true]::before{width:11px;height:11px;border-radius:2px;background:#fff}
 .kiki{font-size:14px;line-height:1.7;color:var(--sumi-2);margin-top:8px}.kiki.on{background:var(--aka-usui);color:var(--sumi);border-radius:4px;padding:8px 12px}
 .btns:empty{display:none}textarea+.btns{margin-top:8px}.kazu+.btns{margin-top:2px}.btns+div .oshirase{margin-top:8px}
+.roku::before{width:0;height:0;border-radius:0;background:none;border-left:11px solid var(--midori);border-block:7px solid transparent}#rokuNow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#rokuBox .oshirase{margin-top:8px}
 a.mini{display:inline-flex;align-items:center;text-decoration:none}
 
 /* 読むページ */
@@ -134,7 +135,9 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
       <h2 id="h-in">聞いたこと・見たこと</h2>
       <div id="exampleNote" class="oshirase" hidden>見本（架空の子）が入っています。<div style="margin-top:8px"><button id="btnStart" type="button" class="mini">消して始める</button></div></div>
       <div><label for="in-mendan">保護者・本人から聞いたこと<span class="hint">聞いた言葉のまま。名前・園・学校はイニシャルで</span></label>
-        <textarea id="in-mendan" rows="8"></textarea><div class="btns" id="koeMendan"></div><p class="hint" id="koeNashi" hidden>声で入れるときは、キーボードのマイクを使ってください。</p>
+        <textarea id="in-mendan" rows="8"></textarea><div class="btns" id="koeMendan"></div><div id="rokuBox" hidden><input type="file" id="rokuFile" accept="audio/*,.m4a,.mp3,.wav" hidden>
+          <div id="rokuMae" class="oshirase" hidden><p class="lab">録音から入れる前に</p><ul class="ten"><li>ボイスレコーダーのアプリに「文字起こし」ボタンがあれば、そちらが速くて正確です。出た文字をここに貼ってください</li><li>音声は送られません。この端末の中で文字にします</li><li id="rokuMb"></li><li>終わるまで、この画面を開いたままにしてください</li></ul><div class="btns" style="margin-top:10px"><button type="button" class="mini koe" id="rokuErabu">録音を選ぶ</button><button type="button" class="mini" id="rokuYame">やめる</button></div></div>
+          <div id="rokuNow" class="kiki on" hidden><span id="rokuSay" role="status"></span> <button type="button" class="mini" id="rokuStop">中止</button></div><p id="rokuEnd" class="kiki" role="status"></p></div><p class="hint" id="koeNashi" hidden>声で入れるときは、キーボードのマイクを使ってください。</p>
         <details class="kiku"><summary>何を聞けばいいか</summary><ol>
           <li>家でいちばん困っていること。いつ、どこで、どうなるか</li><li>そのとき、どうしているか</li><li>最近できるようになったこと</li><li>好きな遊び、夢中になるもの</li><li>半年後、どうなっていてほしいか</li><li>本人がしたいと言っていること</li><li>園や学校での様子</li></ol></details></div>
       <div><label for="in-yousu">事業所で見た様子<span class="hint">今どこまでできているか</span></label><textarea id="in-yousu" rows="4"></textarea><div class="btns" id="koeYousu"></div></div>
@@ -198,130 +201,130 @@ var KATA = (function () {
     C = ["無理に進めず、参加の仕方を本人が選べるようにする。", "本人のペースを大切にし、気持ちが向くまで待つ。", "選択肢を用意し、自分で決めて取り組めるようにする。"],
     N = ["職員間で対応をそろえ、毎回同じように伝える。"];
   var T = {
-    jisho: [/自傷|自分(を|の頭を)(叩|たた)|頭を(ぶつ|打ち)|自分の手を(噛|か)/, "kanjo", [NI, HI], "6か月後", [
+    jisho: [/自傷|自分(を|の頭を)(叩|たた)|頭を(ぶつ|打ち)|自分の手を(噛|か)/, "kanjo", [NI, GE, HI], "6か月後", [
       ["つらさや苦しさに自分で気づき、職員に合図や言葉で伝え、安全な方法で気持ちを静められるようになる。", ["きっかけになりやすい場面や時間を記録し、職員間で共有する。", "つらくなる前の様子に気づいたら、静かな場所へ誘い、体を守る。", "合図やカードなど、本人が使いやすい伝え方を一緒に決める。"], A]],
       "つらくなる前の様子に早めに気づき、静かな場所へ誘う", "つらくなる前の様子と、そのときの対応"],
-    tagai: [/叩|たた(く|い|か)|噛|かみつ|かむこと|蹴|手が出|つね(る|っ)|物を投げ|押し(て|倒)/, "kanjo", [HI, GE], "6か月後", [
+    tagai: [/叩|たた(く|い|か)|噛|かみつ|かむこと|蹴|手が出|つね(る|っ)|物を投げ|押し(て|倒)/, "kanjo", [GE, HI, NI], "6か月後", [
       ["嫌な気持ちや要求を、手を出さずに言葉や合図で伝え、友達と安心して過ごせるようになる。", ["トラブルになりやすい場面では職員が近くにつき、早めに間に入る。", "「いやだ」「やめて」などの伝え方を、職員が手本で示す。", "気持ちを受け止めたうえで、相手の気持ちも一緒に確認する。"], B],
       ["気持ちが高ぶったときに、その場を離れたり職員を頼ったりして、自分で気持ちを整えられるようになる。", ["高ぶりやすい場面を職員間で共有し、事前に過ごし方を確認する。", "落ち着ける場所を本人と決め、いつでも使えるようにする。", "落ち着いた後に、どうすればよかったかを短い言葉で振り返る。"], B]],
       "手が出る前に気持ちを聞き、伝え方を手本で見せる", "もめそうなときの間の入り方と、使う言葉"],
-    botan: [/ボタン|チャック|ファスナー/, "kigae", [KE, UN], "6か月後", [
+    botan: [/ボタン|チャック|ファスナー/, "kigae", [KE, UN, NI], "6か月後", [
       ["手先を使う動作に慣れ、ボタンやファスナーのある服の着脱に、自分から取り組めるようになる。", ["大きめのボタンなど扱いやすい物から始め、段階的に進める。", "職員が途中まで手伝い、仕上げを本人が行えるようにする。", "指先を使う遊びを日々の活動に取り入れる。"], B]],
       "仕上げの部分を本人に任せる", "着替えの手伝い方"],
-    kutsu: [/靴(?!下)|くつ(?!した)/, "kigae", [KE, UN], "6か月後", [
+    kutsu: [/靴(?!下)|くつ(?!した)/, "kigae", [KE, UN, NI], "6か月後", [
       ["靴の着脱の手順が分かり、外遊びや帰りの支度の際に、自分で靴をはこうとするようになる。", ["左右が分かる印を付け、自分で確かめられるようにする。", "座ってはける場所を用意し、慌てずに取り組める時間を取る。", "難しい部分だけを手伝い、手伝う量を少しずつ減らす。"], B]],
       "時間に余裕を持ち、はける部分を本人に任せる", "靴をはくときの手伝い方"],
-    kigae: [/着替|きがえ|着がえ|靴下|くつした|服を(着|脱)|ズボン|シャツ/, "kigae", [KE, UN], "6か月後", [
+    kigae: [/着替|きがえ|着がえ|靴下|くつした|服を(着|脱)|ズボン|シャツ/, "kigae", [KE, UN, NI], "6か月後", [
       ["着替えの手順が分かり、必要な手助けを受けながら、自分で身支度を進められるようになる。", ["手順を絵や写真で示し、次にすることが分かるようにする。", "前後や表裏が分かる印を付け、着やすい順に並べておく。", "本人ができる部分は待ち、難しい部分だけを手伝う。"], B],
       ["身の回りのことに自分から取り組み、できることを増やしながら、身支度に自信を持てるようになる。", ["着替えの時間を十分に取り、本人のペースで進められるようにする。", "好きな活動の前に取り入れ、意欲を持って取り組めるようにする。", "家庭での様子を聞き取り、手伝い方をそろえる。"], B]],
       "着る順に服を並べ、できる部分を本人に任せる", "着替えの手順と、手伝う部分"],
     hashi: [/箸|はし(が|を|の)|スプーン|フォーク|こぼ(す|し)|手づかみ/, "shokuji", [KE, UN], "6か月後", [
       ["姿勢を整え、スプーンや箸などの道具を使って、こぼさず食べようとするようになる。", ["持ちやすい食具や、すくいやすい食器を用意する。", "足が床に着く椅子に座り、姿勢を保って食べられるようにする。", "つまむ、すくう動きを遊びの中にも取り入れる。"], B]],
       "食べやすい食具を使い、自分で食べる時間を取る", "使う食具と、手伝い方"],
-    henshoku: [/偏食|好き嫌い|野菜|食べな|食べられな|食べま?せん|給食|ご飯|ごはん|食事/, "shokuji", [KE, UN], "6か月後", [
+    henshoku: [/偏食|好き嫌い|野菜|食べな|食べられな|食べま?せん|給食|ご飯|ごはん|食事/, "shokuji", [KE, UN, NI], "6か月後", [
       ["食事の時間に見通しと安心感を持ち、苦手な食べ物にも、自分のできる範囲で挑戦できるようになる。", ["量や順番を本人と相談し、食べられる量から始める。", "味やにおい、食感など、苦手な理由を探り、出し方を工夫する。", "食べられた物を記録し、家庭と共有する。"], C]],
       "量を本人と相談し、食べられたことを一緒に喜ぶ", "苦手な食べ物の出し方と量"],
-    toilet: [/トイレ|おしっこ|うんち|おむつ|オムツ|排泄|おもらし|お漏らし|失禁/, "toilet", [KE, GE], "6か月後", [
+    toilet: [/トイレ|おしっこ|うんち|おむつ|オムツ|排泄|おもらし|お漏らし|失禁/, "toilet", [KE, NI, GE], "6か月後", [
       ["尿意や便意に気づき、職員に伝えたり、決まった時間に自分からトイレに行ったりできるようになる。", ["活動の切れ目など、決まった時間に誘い、習慣づける。", "絵カードや言葉など、本人が伝えやすい方法を用意する。", "排泄の時間を記録し、誘う時間を調整する。"], B]],
       "決まった時間に誘い、伝えられたことを認める", "トイレに誘う時間と、伝え方"],
-    nemuri: [/寝(ない|られ|つ|る|か)|眠|睡眠|夜更か|夜中|起きられ|朝起き/, "nemuri", [KE], "6か月後", [
+    nemuri: [/寝(ない|られ|つ|る|か)|眠|睡眠|夜更か|夜中|起きられ|朝起き/, "nemuri", [KE, UN], "6か月後", [
       ["生活リズムを整え、日中の活動に、元気に参加できるようになる。", ["睡眠や体調の様子を家庭と共有し、その日の活動量を調整する。", "体を動かす活動を取り入れ、日中の活動量を確保する。", "眠気や疲れが強いときは、休める場所と時間を用意する。"], A]],
       "寝る前の流れを毎日同じにする", "その日の体調と、休ませ方"],
-    tsukare: [/疲れ|つかれ|休憩|ぐったり|体力/, "tsukare", [KE, GE], "6か月後", [
+    tsukare: [/疲れ|つかれ|休憩|ぐったり|体力/, "tsukare", [KE, UN, GE], "6か月後", [
       ["疲れや体調の変化に気づき、自分から休憩を求めて、活動と休息のバランスを取れるようになる。", ["表情や活動の様子から疲れを読み取り、早めに休憩を提案する。", "「休みたい」と伝えられたときは、認めてすぐに応える。", "行事の後などは、活動量を減らして過ごせるようにする。"], N]],
       "家に帰った後は、休む時間を先に取る", "疲れやすい場面と、休ませ方"],
     shitaku: [/支度|したく|準備|用意(が|を|に)/, "shitaku", [KE, NI], "6か月後", [
       ["一日の流れに見通しを持ち、来所後や帰りの支度を、自分で進められるようになる。", ["支度の手順を絵や写真で示し、自分で確かめられるようにする。", "持ち物の置き場所を決め、迷わずに動けるようにする。", "手が止まったときは、次にすることを短く伝える。"], B],
       ["時間を意識しながら、身の回りの準備や片付けに、自分から取り組めるようになる。", ["残り時間が分かるタイマーを使い、終わりの見通しを持てるようにする。", "支度の量を減らし、最後まで自分で終えられるようにする。", "早く終えられたときは、好きな活動の時間を取る。"], B]],
       "支度の手順を見える所に貼り、自分で確かめられるようにする", "支度の手順の見せ方"],
-    katazuke: [/片付け|片づけ|かたづけ|散らか|出しっぱなし/, "shitaku", [NI, KE], "6か月後", [
+    katazuke: [/片付け|片づけ|かたづけ|散らか|出しっぱなし/, "shitaku", [NI, KE, HI], "6か月後", [
       ["使った物を元の場所に戻す習慣がつき、区切りをつけて次の活動に移れるようになる。", ["写真や絵で片付ける場所を示し、自分で戻せるようにする。", "はじめは職員と一緒に行い、本人が行う量を少しずつ増やす。", "片付けの時間を事前に知らせ、区切りをつけやすくする。"], B]],
       "片付ける場所を決め、一緒に片付ける", "片付ける場所の示し方"],
-    seiketsu: [/歯みがき|歯磨き|はみがき|手洗い|手を洗|お風呂|おふろ|顔を洗|鼻をかむ|髪を洗/, "seiketsu", [KE, UN], "6か月後", [
+    seiketsu: [/歯みがき|歯磨き|はみがき|手洗い|手を洗|お風呂|おふろ|顔を洗|鼻をかむ|髪を洗/, "seiketsu", [KE, UN, NI], "6か月後", [
       ["清潔を保つことの大切さが分かり、手洗いや歯みがきなどに、自分から取り組めるようになる。", ["手順を絵で示し、職員が隣で同じ動きをして見せる。", "水の冷たさや感触など、苦手なことに配慮する。", "食事の前や帰宅前など、行う場面を決めて習慣づける。"], B]],
       "行う場面を決め、隣で一緒に行う", "手洗いや歯みがきの手順"],
     tesaki: [/はさみ|ハサミ|のり(を|が)|折り紙|手先|不器用|鉛筆|えんぴつ|クレヨン/, "tesaki", [UN, NI], "6か月後", [
       ["手先を使う活動に親しみ、道具の使い方に慣れながら、作る楽しさを感じられるようになる。", ["貼る、ちぎる、切るなど、本人の力に合った活動から始める。", "扱いやすい道具を選び、使い方を職員が手本で示す。", "出来栄えよりも、取り組んだ過程を認める。"], C]],
       "家でも、切る、貼るなどの遊びを楽しむ", "使う道具と、手伝い方"],
-    karada: [/転(ぶ|び|ん)|ころ(ぶ|び|ん)|バランス|姿勢|体幹|運動|縄跳び|なわとび|ボール|鉄棒|体操|ぐにゃ/, "karada", [UN], "6か月後", [
+    karada: [/転(ぶ|び|ん)|ころ(ぶ|び|ん)|バランス|姿勢|体幹|運動|縄跳び|なわとび|ボール|鉄棒|体操|ぐにゃ/, "karada", [UN, KE, HI], "6か月後", [
       ["体を動かすことを楽しみ、姿勢を保つ力やバランスを取る力を高め、安全に活動できるようになる。", ["トランポリンやサーキット遊びなど、全身を使う活動を取り入れる。", "本人の力に合わせて難易度を調整し、転倒がないよう近くで支える。", "机の活動では、足が床に着く椅子など、姿勢を保ちやすい環境を整える。"], A],
       ["苦手な運動にも、自分のペースで参加し、できた喜びを感じながら取り組めるようになる。", ["活動の内容を事前に伝え、見通しを持って参加できるようにする。", "見学や一部の参加など、参加の仕方を本人が選べるようにする。", "前回からの伸びを具体的に伝える。"], A]],
       "公園や家の中で、体を使う遊びを一緒に楽しむ", "姿勢を保ちやすい椅子や、活動量の調整"],
-    oto: [/音(が|に|を)|うるさ|騒が|耳をふさ|大きな声が(苦手|嫌)|掃除機|放送/, "kankaku", [UN, GE], "6か月後", [
+    oto: [/音(が|に|を)|うるさ|騒が|耳をふさ|大きな声が(苦手|嫌)|掃除機|放送/, "kankaku", [UN, GE, NI], "6か月後", [
       ["苦手な音や場所に気づき、自分に合った方法で気持ちを整えながら、活動に参加できるようになる。", ["大きな音が出る活動は事前に知らせ、心の準備ができるようにする。", "耳当てや静かな場所など、安心できる方法を本人と決める。", "座席や過ごす場所を調整し、刺激を減らす。"], A]],
       "苦手な音は先に知らせ、離れてもよいことを伝える", "苦手な音と、落ち着ける方法"],
-    kanshoku: [/感触|触られ|さわられ|べたべた|ベタベタ|砂(が|を)|のりが|帽子|タグ|髪を切|爪/, "kankaku", [UN], "6か月後", [
+    kanshoku: [/感触|触られ|さわられ|べたべた|ベタベタ|砂(が|を)|のりが|帽子|タグ|髪を切|爪/, "kankaku", [UN, GE], "6か月後", [
       ["苦手な感触があることを周りに伝え、安心できる方法で、いろいろな素材や活動に触れられるようになる。", ["苦手な感触を職員間で共有し、無理に触れさせない。", "道具や手袋を使うなど、触れ方を本人が選べるようにする。", "事前に素材を見せ、いつでもやめられることを伝える。"], A]],
       "苦手な感触は代わりの方法を一緒に探す", "苦手な感触と、代わりの方法"],
-    suwaru: [/座っ|すわっ|席を立|席に|立ち歩|じっと|落ち着きが|動き回|うろうろ/, "suwaru", [NI, HI], "6か月後", [
+    suwaru: [/座っ|すわっ|席を立|席に|立ち歩|じっと|落ち着きが|動き回|うろうろ/, "suwaru", [NI, GE, HI], "6か月後", [
       ["活動の流れに見通しを持ち、落ち着いて座って話を聞いたり、活動に参加したりできるようになる。", ["活動の内容と終わりの時間を、絵や時計で事前に伝える。", "活動の前に体を動かす時間を取り、落ち着いて参加できるようにする。", "座る時間は短い時間から始め、本人の様子に合わせて延ばす。"], A],
       ["集団の活動の中で、職員の話に注目し、自分の役割を持って最後まで参加できるようになる。", ["職員の近くなど、話に注目しやすい座席にする。", "配る係など、動ける役割を用意する。", "長い活動は途中で区切り、気持ちを切り替えられるようにする。"], B]],
       "食事や絵本の時間に、短い時間から座って過ごす", "座席の位置と、座る時間の目安"],
-    tobidashi: [/飛び出|道路|手をつな|迷子|走って(行|い)|どこかへ行/, "tobidashi", [NI, KE], "6か月後", [
+    tobidashi: [/飛び出|道路|手をつな|迷子|走って(行|い)|どこかへ行/, "tobidashi", [NI, KE, HI], "6か月後", [
       ["危険な場所や約束が分かり、職員と一緒に、安全に気をつけて行動できるようになる。", ["出かける前に、約束を絵や短い言葉で確認する。", "道路や駐車場では職員が必ず隣につき、安全を確保する。", "止まれたときや約束を守れたときに、その場で伝える。"], N]],
       "出かける前に、約束を一緒に確認する", "外を歩くときの約束と、並び方"],
     game: [/ゲーム|動画|ユーチューブ|YouTube|テレビ|スマホ|タブレット/, "kirikae", [NI, HI], "6か月後", [
       ["約束した時間を意識し、好きな遊びに区切りをつけて、次の行動に移れるようになる。", ["始める前に終わりの時間を本人と決め、見える形で示す。", "終わりの前に予告し、気持ちの準備ができるようにする。", "次に楽しみにできる活動を用意し、切り替えやすくする。"], B]],
       "始める前に終わりの時間を一緒に決める", "終わりの知らせ方と、約束の仕方"],
-    kirikae: [/切り替え|切りかえ|切替|やめられ|終われ|おしまい|帰りたが/, "kirikae", [NI], "6か月後", [
+    kirikae: [/切り替え|切りかえ|切替|やめられ|終われ|おしまい|帰りたが/, "kirikae", [NI, GE], "6か月後", [
       ["終わりや次の予定に見通しを持ち、気持ちを切り替えて、次の活動に移れるようになる。", ["一日の流れを絵や文字で示し、次の予定が分かるようにする。", "終わりの時間を事前に伝え、区切りをつけやすくする。", "途中の遊びは続きができることを伝え、安心して終われるようにする。"], B],
       ["やめたくない気持ちを言葉で伝えながら、職員と一緒に、区切りをつけられるようになる。", ["続けたい気持ちを受け止めたうえで、次の予定を伝える。", "「あと1回」など、終わり方を本人が選べるようにする。", "切り替えに時間が必要なときは、落ち着くまで待つ。"], B]],
       "終わりの時間を事前に伝える", "予定の見せ方と、終わりの知らせ方"],
-    yotei: [/予定|急な|いつもと違|初めて|はじめての|見通し|行事|不安/, "kirikae", [NI, HI], "6か月後", [
+    yotei: [/予定|急な|いつもと違|初めて|はじめての|見通し|行事|不安/, "kirikae", [NI, HI, GE], "6か月後", [
       ["予定の変更や初めての活動に対して、事前の説明を手がかりに、安心して参加できるようになる。", ["変更が分かった時点で、変わる部分と変わらない部分を伝える。", "写真や実物を見せ、活動の内容が分かるようにする。", "不安なときに頼れる職員や場所を、事前に決めておく。"], C]],
       "予定が変わるときは、早めに伝える", "予定の変更の伝え方"],
-    kodawari: [/こだわ|同じ(道|物|もの|順番)|決まった/, "kodawari", [NI], "6か月後", [
+    kodawari: [/こだわ|同じ(道|物|もの|順番)|決まった/, "kodawari", [NI, HI], "6か月後", [
       ["自分の好みや安心できる方法を大切にしながら、違うやり方も少しずつ受け入れられるようになる。", ["こだわりの背景にある不安や安心の理由を、職員間で共有する。", "変更が必要なときは事前に伝え、代わりの方法を選べるようにする。", "小さな変化から取り入れ、受け入れられた経験を重ねる。"], C]],
       "変えられる部分を少しずつ増やす", "こだわりのある物事と、代わりの方法"],
-    shukudai: [/宿題|勉強|学習|集中(でき|力|が続|しな)|気が散/, "gakushu", [NI], "6か月後", [
+    shukudai: [/宿題|勉強|学習|集中(でき|力|が続|しな)|気が散/, "gakushu", [NI, GE], "6か月後", [
       ["学習に見通しを持ち、集中しやすい環境の中で、自分のペースで最後まで取り組めるようになる。", ["取り組む量と順番を本人と決め、終わりが分かるようにする。", "周りの刺激が少ない座席を用意し、集中しやすくする。", "分からないときは、ヒントを出しながら一緒に考える。"], B],
       ["分からないことを自分から質問し、できた経験を積み重ねて、学習に前向きに取り組めるようになる。", ["質問しやすいよう、職員が定期的に様子を確認する。", "解ける問題から始め、達成感を持てるようにする。", "休憩の取り方を本人と決め、気持ちを保てるようにする。"], B]],
       "取り組む量と時間を、本人と一緒に決める", "宿題の量と、取り組み方"],
     wasuremono: [/忘れ物|忘れ(る|て)|なくす|失くす|連絡帳/, "gakushu", [NI, KE], "6か月後", [
       ["持ち物や予定を自分で確かめる習慣がつき、必要な準備を進められるようになる。", ["持ち物の一覧を用意し、自分で確認できるようにする。", "確認する時間を毎回同じにし、習慣づける。", "はじめは職員と一緒に確認し、少しずつ本人に任せる。"], B]],
       "寝る前に、持ち物を一緒に確認する", "持ち物の確認の仕方"],
-    kazu: [/数字|数を|数が|算数|計算|時計|お金|お釣り/, "gakushu", [NI], "6か月後", [
+    kazu: [/数字|数を|数が|算数|計算|時計|お金|お釣り/, "gakushu", [NI, HI], "6か月後", [
       ["生活や遊びの中で数や時間に親しみ、身近な場面で使えるようになる。", ["おやつを配るなど、生活の中で数を使う場面をつくる。", "実物や絵を使い、目で見て分かるように伝える。", "本人の理解に合わせて、数の大きさや内容を調整する。"], B]],
       "お手伝いの中で、数える場面をつくる", "数や時間の伝え方"],
-    moji: [/ひらがな|カタカナ|文字|字(が|を)(書|読)|読む|書くの|漢字|音読|読み書き/, "gakushu", [GE, NI], "6か月後", [
+    moji: [/ひらがな|カタカナ|文字|字(が|を)(書|読)|読む|書くの|漢字|音読|読み書き/, "gakushu", [GE, NI, UN], "6か月後", [
       ["文字や言葉に親しみ、自分に合った方法で、読んだり書いたりすることに取り組めるようになる。", ["好きな物の名前や絵本など、興味のある物から始める。", "なぞり書きや読み上げなど、本人に合った方法を選ぶ。", "量を少なくし、できた経験を重ねられるようにする。"], B]],
       "好きな絵本を一緒に読む時間を取る", "読み書きの方法と、量の調整"],
-    shiji: [/指示|話を聞|話が聞|聞いて(いな|ない|くれな)|呼んでも|振り向|聞き返|理解/, "kotoba", [GE, NI], "6か月後", [
+    shiji: [/指示|話を聞|話が聞|聞いて(いな|ない|くれな)|呼んでも|振り向|聞き返|理解/, "kotoba", [GE, NI, HI], "6か月後", [
       ["職員や友達の話に注意を向け、内容を理解して、行動に移せるようになる。", ["名前を呼び、目が合ってから、短い言葉で伝える。", "絵や実物、動きを合わせて示し、伝わりやすくする。", "伝わったかを確認し、難しいときは言い方を変える。"], B]],
       "目を合わせ、一つずつ短く伝える", "伝わりやすい伝え方"],
-    hatsugo: [/言葉(が|の|を|は)|ことば|話せ|しゃべ|発語|単語|二語|発音/, "kotoba", [GE], "6か月後", [
+    hatsugo: [/言葉(が|の|を|は)|ことば|話せ|しゃべ|発語|単語|二語|発音/, "kotoba", [GE, HI], "6か月後", [
       ["伝えたい気持ちを大切に、言葉や身振りを使って、人とのやり取りを楽しめるようになる。", ["本人の発した言葉や身振りに応え、伝わる喜びを感じられるようにする。", "本人の言葉に少し加えて返し、言葉を増やす。", "選ぶ場面をつくり、自分から伝える機会を増やす。"], B]],
       "本人の言葉をゆっくり待ち、言葉を添えて返す", "本人に伝わりやすい言葉と、待つ時間"],
-    tsutaeru: [/伝え(られ|ら|る|たい)|言えな|言わな|要求|助けて|てつだって|手伝って/, "kotoba", [GE, HI], "6か月後", [
+    tsutaeru: [/伝え(られ|ら|る|たい)|言えな|言わな|要求|助けて|てつだって|手伝って/, "kotoba", [GE, HI, NI], "6か月後", [
       ["困ったことや自分の気持ちに気づき、言葉やカードなど、自分に合った方法で伝えられるようになる。", ["「手伝って」「分からない」などの伝え方を、手本で示す。", "絵カードや選択肢を用意し、伝えやすくする。", "伝えられたときは、すぐに応え、伝わったことを感じられるようにする。"], B]],
       "伝えようとする姿を待ち、伝えられたことを認める", "困ったときの伝え方"],
-    make: [/負け|勝ち|勝た|一番/, "yakusoku", [HI, NI], "6か月後", [
+    make: [/負け|勝ち|勝た|一番/, "yakusoku", [HI, NI, GE], "6か月後", [
       ["勝ち負けのある活動を経験する中で、悔しい気持ちを受け止め、最後まで参加できるようになる。", ["始める前に、負けることもあることを一緒に確認する。", "悔しい気持ちを言葉にして受け止め、落ち着く時間を取る。", "勝ち負けのない協力する活動も取り入れる。"], B]],
       "悔しい気持ちを受け止め、言葉にして返す", "負けたときの声のかけ方"],
-    okoru: [/怒|かんしゃく|癇癪|泣|パニック|暴れ|イライラ|いらいら|ひっくり返/, "kanjo", [GE, HI], "6か月後", [
+    okoru: [/怒|かんしゃく|癇癪|泣|パニック|暴れ|イライラ|いらいら|ひっくり返/, "kanjo", [GE, HI, NI], "6か月後", [
       ["自分の気持ちの変化に気づき、言葉で伝えたり休憩を取ったりして、気持ちを整えられるようになる。", ["表情や声の変化に早めに気づき、気持ちを言葉にして返す。", "落ち着ける場所や方法を本人と決め、使えるようにする。", "落ち着いた後に、次にどうするかを一緒に考える。"], B],
       ["うまくいかない場面でも、職員に助けを求めながら、もう一度取り組もうとするようになる。", ["難しい部分を事前に予想し、早めに手助けの方法を伝える。", "「手伝って」と言えたことを認め、すぐに応える。", "できる部分から再開し、最後はできた経験で終えられるようにする。"], B]],
       "気持ちを言葉にして返し、落ち着くまで待つ", "気持ちが高ぶったときの対応"],
-    kashikari: [/取ってしま|取っちゃ|取り(上げ|合)|おもちゃを取|貸し|貸せ|かして|奪/, "yakusoku", [HI, GE], "6か月後", [
+    kashikari: [/取ってしま|取っちゃ|取り(上げ|合)|おもちゃを取|貸し|貸せ|かして|奪/, "yakusoku", [HI, GE, NI], "6か月後", [
       ["友達の使っている物に気づき、「貸して」「どうぞ」などのやり取りをして、一緒に遊べるようになる。", ["職員が間に入り、貸し借りの言葉を手本で示す。", "待つ間の遊びを用意し、安心して待てるようにする。", "やり取りができたときは、双方に良かったことを伝える。"], B]],
       "家族の間でも「貸して」「どうぞ」を使う", "貸し借りのときに使う言葉"],
-    junban: [/順番|割り込|待て|待つ|待ち/, "yakusoku", [HI, NI], "6か月後", [
+    junban: [/順番|割り込|待て|待つ|待ち/, "yakusoku", [HI, NI, GE], "6か月後", [
       ["順番や簡単なルールが分かり、待つことや譲ることを経験しながら、友達と一緒に活動できるようになる。", ["順番を絵や番号で示し、いつ自分の番が来るか分かるようにする。", "少人数の短い活動から始め、待つ時間を調整する。", "待てたことや譲れたことを、その場で伝える。"], B]],
       "家の中でも、順番を決めて遊ぶ", "順番の示し方と、待ち方"],
     tomodachi: [/友だち|友達|ともだち|お友|一人で遊|ひとりで遊|集団|輪に|仲間|孤立/, "tomodachi", [HI, GE], "6か月後", [
       ["友達との関わりに安心感を持ち、自分の気持ちを伝えながら、一緒に遊びや活動を楽しめるようになる。", ["少人数の活動から始め、関わりやすい友達と過ごせるようにする。", "職員が間に入り、やり取りのきっかけをつくる。", "一人で過ごしたい気持ちも大切にし、無理に関わりを求めない。"], C],
       ["相手の気持ちや場の状況に目を向け、自分に合った関わり方を選んで、友達と過ごせるようになる。", ["友達とのやり取りを一緒に振り返り、相手の気持ちを考える機会をつくる。", "距離を取ることも方法の一つとして認める。", "困ったときに職員へ相談できる時間を設ける。"], B]],
       "友達との出来事を聞き、気持ちを受け止める", "友達との関わり方と、間の入り方"],
-    hanare: [/離れ(られ|ると|な|たが)|母子分離|行き渋|行きたが|登園|登校|不登校|学校に行|甘え/, "hanare", [HI, KE], "6か月後", [
+    hanare: [/離れ(られ|ると|な|たが)|母子分離|行き渋|行きたが|登園|登校|不登校|学校に行|甘え/, "hanare", [HI, KE, NI], "6か月後", [
       ["職員との安心できる関係を土台に、保護者と離れても、自分の好きな活動を始められるようになる。", ["来所時は決まった職員が迎え、安心できるようにする。", "来所後にすることを決め、見通しを持てるようにする。", "不安な気持ちを受け止め、落ち着くまでそばで過ごす。"], A]],
       "別れるときの流れを決め、笑顔で送り出す", "来たときの迎え方と、最初にすること"],
-    aisatsu: [/あいさつ|挨拶|返事|ありがとう|ごめん/, "aisatsu", [HI, GE], "6か月後", [
+    aisatsu: [/あいさつ|挨拶|返事|ありがとう|ごめん/, "aisatsu", [HI, GE, KE], "6か月後", [
       ["身近な人とのあいさつやお礼を、言葉や身振りなど、自分に合った方法で交わせるようになる。", ["職員から先にあいさつをし、手本を示す。", "言葉、手を振る、お辞儀など、本人に合った方法を認める。", "来所時や帰りなど、決まった場面で行い、習慣づける。"], B]],
       "家族からあいさつをし、返せたことを認める", "あいさつの方法"],
     jishin: [/自信|どうせ|やりたが|失敗|挑戦|あきらめ|諦め/, "jishin", [HI, NI], "6か月後", [
       ["自分の得意なことやできたことに気づき、初めてのことや苦手なことにも、挑戦しようとするようになる。", ["得意なことを活動に取り入れ、力を発揮できる場面をつくる。", "難易度を調整し、少しの手助けでできることから始める。", "結果だけでなく、取り組んだ過程を具体的に認める。"], C]],
       "できたことを、その日のうちに言葉で伝える", "得意なことと、挑戦しやすい方法"],
-    soto: [/買い物|バス(?!ケ)|電車に乗|ひとりで出か|一人で出か|留守番|お手伝い/, "soto", [NI, HI], "6か月後", [
+    soto: [/買い物|バス(?!ケ)|電車に乗|ひとりで出か|一人で出か|留守番|お手伝い/, "soto", [NI, HI, KE], "6か月後", [
       ["地域での活動を通して社会のルールに触れ、買い物や移動などを、職員と一緒に行えるようになる。", ["出かける前に流れや約束を確認し、見通しを持てるようにする。", "買い物や公共の場での過ごし方を、実際の場面で経験する。", "職員は近くで安全を確保し、できる部分は本人に任せる。"], B]],
       "買い物や手伝いの中で、任せる部分をつくる", "外での約束と、任せる部分"]
   };
@@ -340,7 +343,7 @@ var KATA = (function () {
   function clauses(text, who) {
     var out = [];
     String(text || "").split(/[。！？!?\n]+/).forEach(function (s) {
-      s = s.trim(); if (!s || /^〔.*〕$/.test(s)) return;
+      s = s.trim(); if (!s || /^〔.*〕$/.test(s) || /お時間|ありがとうございま|よろしくお願い|聞かせてくだ|教えてくだ/.test(s)) return; // 見出しと、面談のあいさつ・職員の問いかけは除く
       var w = who || (/^(本人|子ども|T|[A-Z])(は|が|も|の気持ち)/.test(s) || /本人(は|が)/.test(s) ? "本人" : "保護者");
       // 声で入れた文は読点がないので、長いときは話のつなぎ目でも分ける
       s.split(/、/).forEach(function (c) { (c.length > 24 ? c.replace(/(なくて|んです|けれど|けど|のに|がって|しまって|ので)/g, "$1\u0001").split("\u0001") : [c]).forEach(function (c) { c = c.trim().replace(/^(でも|あと|それと|それから|そして)/, ""); if (c.length > 1) out.push({ t: c, s: s, who: w }); }); });
@@ -412,6 +415,79 @@ var KATA = (function () {
   }
   function next(r) { var k = r.kata, n = row(k.t, (k.v + 1) % get(k.t)[4].length, r.konkyo, k.like, k.n); n.komoku = r.komoku; n.tantou = r.tantou; n.ryui = r.ryui; n.yusen = r.yusen; return n; }
   return { make: make, next: next, count: function (id) { return get(id)[4].length; }, T: T, HOKA: HOKA };
+})();
+// 録音ファイルを、この端末の中だけで文字にする（音声は送らない）。はじめて使うときに、音声認識の部品を外から読み込む。
+var ROKUON = (function () {
+  "use strict";
+  var LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2", w = null;
+  var WORKER = 'import{pipeline}from"' + LIB + '";let p;onmessage=async e=>{const m=e.data;try{if(m.load){p=await pipeline("automatic-speech-recognition",m.load.model,{device:m.load.device,dtype:m.load.dtype,progress_callback:x=>{if(x.status==="progress")postMessage({file:x.file,loaded:x.loaded,total:x.total})}});postMessage({ready:1})}else{const r=await p(m.x,{language:"japanese",task:"transcribe"});postMessage({text:r.text})}}catch(x){postMessage({err:String(x&&x.message||x)})}}';
+  async function plans() { // 力のある端末は大きい部品、そうでなければ小さい部品
+    var small = { model: "onnx-community/whisper-small", device: "webgpu", dtype: { encoder_model: "fp16", decoder_model_merged: "q4" }, mb: 410, good: true },
+      mid = { model: "onnx-community/whisper-base", device: "webgpu", dtype: { encoder_model: "fp16", decoder_model_merged: "q4" }, mb: 165, good: false },
+      base = { model: "onnx-community/whisper-base", device: "wasm", dtype: "q8", mb: 80, good: false }, f16 = false;
+    try { var a = navigator.gpu && await navigator.gpu.requestAdapter(); f16 = !!(a && a.features.has("shader-f16")); } catch (e) {}
+    return !f16 ? [base] : (navigator.deviceMemory || 8) >= 8 ? [small, mid, base] : [mid, base];
+  }
+  function ask(msg, trans, onEvent) {
+    return new Promise(function (ok, ng) {
+      w.onerror = function (e) { ng(new Error(e.message || "worker")); };
+      w.onmessage = function (e) { var d = e.data; if (d.err) ng(new Error(d.err)); else if (d.file) onEvent(d); else ok(d); };
+      w.postMessage(msg, trans || []);
+    });
+  }
+  async function load(list, say) {
+    for (var i = 0; i < list.length; i++) {
+      var f = {}, pl = list[i];
+      w = new Worker(URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" })), { type: "module" });
+      try {
+        await ask({ load: pl }, [], function (d) { f[d.file] = [d.loaded || 0, d.total || 0]; var a = 0; for (var k in f) a += f[k][0]; say("準備しています（" + Math.min(99, Math.round(a / 1e4 / pl.mb)) + "%）"); });
+        return pl;
+      } catch (e) { w.terminate(); w = null; if (stop.flag || i === list.length - 1) throw e; }
+    }
+  }
+  function cut(x) { // 話の切れ目（いちばん静かな所）で、20〜28秒ずつに分ける
+    var R = 16000, out = [], s = 0;
+    while (s < x.length) {
+      var e = s + 28 * R; if (e >= x.length) { out.push([s, x.length]); break; }
+      var best = e, min = Infinity;
+      for (var i = s + 18 * R; i < e; i += 1600) { var v = 0; for (var j = i; j < i + 4800 && j < x.length; j += 4) v += x[j] * x[j]; if (v < min) { min = v; best = i + 2400; } }
+      out.push([s, best]); s = best;
+    }
+    return out;
+  }
+  function seiri(t) { // 句点がないので、文の終わりに付ける
+    if (/ご視聴ありがとう|チャンネル登録|字幕/.test(t) && t.length < 40) return ""; // 無音のときに出る決まり文句
+    return t.replace(/(でした|ました|ません|ください|です|ます)(よね|ね|よ|か)?\s*(?![、。がけのしとかねよらんぐ])/g, "$1$2。").replace(/[ 　]+/g, "").replace(/。+/g, "。");
+  }
+  function nagasa(file) { return new Promise(function (ok) { var a = document.createElement("audio"), u = URL.createObjectURL(file), f = function (v) { URL.revokeObjectURL(u); ok(v); }; a.preload = "metadata"; a.onloadedmetadata = function () { f(a.duration); }; a.onerror = function () { f(0); }; a.src = u; }); }
+  async function run(file, say, put) {
+    var E = function (m) { var e = new Error(m); e.shown = true; return e; }, lock = null, x, mobile = /Android|iPhone|iPad/i.test(navigator.userAgent), max = mobile ? 30 : 60;
+    stop.flag = false;
+    var sec = await nagasa(file); if (isFinite(sec) && sec > max * 60) throw E("録音が長すぎます（" + max + "分まで）。ボイスレコーダーで分けてから選んでください。");
+    say("録音を読んでいます");
+    try {
+      var ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 }), b = await ac.decodeAudioData(await file.arrayBuffer()); ac.close();
+      x = b.getChannelData(0); if (b.numberOfChannels > 1) { var y = b.getChannelData(1); for (var i = 0; i < x.length; i++) x[i] = (x[i] + y[i]) / 2; }
+    } catch (e) { throw E("この録音は読めませんでした。m4a・mp3・wav の録音を選んでください。"); }
+    try { lock = await navigator.wakeLock.request("screen"); } catch (e) {}
+    try {
+      var pl; try { pl = await load(await plans(), say); } catch (e) { throw stop.flag ? E("やめました。") : E("音声認識の準備ができませんでした。電波を確かめるか、パソコンの Chrome で試してください。"); }
+      if (stop.flag) throw E("やめました。");
+      var parts = cut(x), t0 = Date.now(), n = 0;
+      for (var k = 0; k < parts.length; k++) {
+        var seg = x.slice(parts[k][0], parts[k][1]), r = 0, j; for (j = 0; j < seg.length; j += 8) r += seg[j] * seg[j]; r = Math.sqrt(r / (seg.length / 8));
+        var left = k ? Math.ceil((Date.now() - t0) / k * (parts.length - k) / 60000) : 0;
+        say("文字にしています（" + k + " / " + parts.length + (left ? "、あと約" + left + "分" : "") + "）");
+        if (r < 0.0015) continue; // 無音
+        var d = await ask({ x: seg }, [seg.buffer]), t = seiri(d.text || ""); if (t) { put(t, n === 0); n += t.length; }
+      }
+      if (!n) throw E("話し声を聞き取れませんでした。");
+      return pl;
+    } catch (e) { if (stop.flag) throw E("やめました。"); throw e.shown ? e : E("途中で止まりました。パソコンの Chrome で試すか、録音を短く分けてください。"); }
+    finally { if (w) w.terminate(); w = null; try { lock && lock.release(); } catch (e) {} }
+  }
+  function stop() { stop.flag = true; if (w) { var o = w.onerror; if (o) o({ message: "stop" }); w.terminate(); } }
+  return { run: run, stop: stop, plans: plans, seiri: seiri, ok: !!(window.Worker && (window.AudioContext || window.webkitAudioContext)) };
 })();
 (function () {
   "use strict";
@@ -557,7 +633,7 @@ var KATA = (function () {
       card.appendChild(field("支援内容", "職員がすること", r.shien, 5, function (v) { r.shien = v; }, id + "shien"));
       card.appendChild(konkyoBox(r));
       if (isHonnin(r)) {
-        var rb = el("div"), chips = el("div", "chips"); rb.appendChild(el("p", "lab", "5領域"));
+        var rb = el("div"), chips = el("div", "chips"); rb.appendChild(el("p", "lab", "5領域（当てはまるものをいくつでも）"));
         RYOIKI.forEach(function (name) {
           var c = el("button", "chip", name); c.type = "button"; c.setAttribute("aria-pressed", String((r.ryoiki || []).indexOf(name) >= 0));
           c.addEventListener("click", function () {
@@ -787,6 +863,26 @@ var KATA = (function () {
     }
     return { start: function () { on = true; quick = 0; if (cur) cur.fresh = true; try { run(); } catch (e) { on = false; micOff("声の入力を始められませんでした。もう一度押してください。"); } },
       stop: function () { on = false; try { rec.stop(); } catch (e) { micOff(""); } var r = rec; setTimeout(function () { if (cur && r === rec && !on) micOff(""); }, 1500); } };
+  }
+  /* ── 録音から入れる（アーティファクト版は、外の部品を読み込めないので出さない） ── */
+  if (MODE !== null && ROKUON.ok) {
+    var rb = el("button", "mini koe roku", "録音から入れる"); rb.type = "button"; $("rokuBox").hidden = false; $("koeMendan").appendChild(rb);
+    var rokuNow = false, fin = function (m) { rokuNow = false; rb.disabled = false; $("rokuNow").hidden = true; $("rokuEnd").textContent = m; };
+    rb.addEventListener("click", function () {
+      micStop(); $("rokuEnd").textContent = ""; $("rokuMae").hidden = false; $("rokuMb").textContent = "使えるか確かめています";
+      ROKUON.plans().then(function (p) { $("rokuMb").textContent = "はじめの1回だけ、約" + p[0].mb + "MBを読み込みます。Wi-Fi で使ってください" + (p[0].good ? "" : "。この端末では聞き間違いが多めです。パソコンの Chrome の方が正確です"); });
+    });
+    $("rokuYame").addEventListener("click", function () { $("rokuMae").hidden = true; });
+    $("rokuErabu").addEventListener("click", function () { $("rokuFile").click(); });
+    $("rokuStop").addEventListener("click", function () { ROKUON.stop(); });
+    $("rokuFile").addEventListener("change", function () {
+      var f = this.files[0]; this.value = ""; if (!f || rokuNow) return;
+      rokuNow = true; rb.disabled = true; $("rokuMae").hidden = true; $("rokuNow").hidden = false; $("rokuEnd").textContent = "";
+      if (state.example) { state = blank(); prev = null; renderAll(); save(); }
+      ROKUON.run(f, function (m) { $("rokuSay").textContent = m; }, function (t, first) {
+        var ta = $("in-mendan"); ta.value += (first && ta.value ? "\n" : "") + t; ta.dispatchEvent(new Event("input")); ta.scrollTop = ta.scrollHeight;
+      }).then(function () { fin("文字にしました。聞き間違いと、名前が入っていないかを見て直してください。だれの声かは分かれません"); }, function (e) { fin(e && e.shown ? e.message : "うまくいきませんでした。もう一度試してください。"); });
+    });
   }
   function micStop() { if (cur && engine) engine.stop(); }
   micAdd($("in-mendan"), $("koeMendan")); micAdd($("in-yousu"), $("koeYousu"));
