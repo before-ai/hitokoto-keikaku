@@ -169,10 +169,10 @@ a.mini{display:inline-flex;align-items:center;text-decoration:none}
   <section class="kami" aria-labelledby="h-roku"><h2 id="h-roku">録音</h2>
     <input type="file" id="rokuFile" accept="audio/*,.m4a,.mp3,.wav" hidden>
     <button type="button" class="btn" id="rokuErabu">録音を選ぶ</button>
-    <div id="rokuNow" class="kiki on" hidden><span id="rokuSay" role="status"></span> <button type="button" class="mini" id="rokuStop">中止</button></div>
+    <div id="rokuNow" class="kiki on" hidden><span id="rokuSay" role="status"></span> <button type="button" class="mini" id="rokuStop">止める</button></div>
     <p id="rokuEnd" class="status" role="status"></p>
     <div id="kikuBox" hidden><p class="lab" id="rokuName"></p><audio id="rokuAudio" controls preload="metadata"></audio></div>
-    <ul class="ten" id="rokuChui"><li id="rokuMb">はじめの1回だけ、部品を読み込みます。Wi-Fi で使ってください</li><li>終わるまで、この画面を開いたままにしてください</li><li>長さはスマホで30分、パソコンで60分まで</li><li>ボイスレコーダーに「文字起こし」ボタンがあれば、そちらが速くて正確です。出た文字は「文字」の欄に貼れます</li></ul></section>
+    <ul class="ten" id="rokuChui"><li id="rokuMb">はじめの1回だけ、部品を読み込みます。Wi-Fi で使ってください</li><li>3時間の録音まで使えます。長い録音は時間がかかるので、充電しながら、この画面を開いたままにしてください</li><li>途中で止まったら、同じ録音をもう一度選ぶと続きから始めます</li><li>ボイスレコーダーに「文字起こし」ボタンがあれば、そちらが速くて正確です。出た文字は「文字」の欄に貼れます</li></ul></section>
   <section class="kami" aria-labelledby="h-moji"><h2 id="h-moji">文字</h2>
     <div><label for="moji" class="hint">聞き間違いと名前を直してください。[ ] は録音の時間です。だれの声かは分かれません</label><textarea id="moji" rows="16"></textarea><div class="btns" id="koeMoji"></div></div>
     <div class="btns"><button type="button" class="btn ko" id="mojiGo">下書きに入れる</button><button type="button" class="mini" id="mojiCopy">コピー</button><button type="button" class="mini" id="mojiSave">ファイルに保存</button><button type="button" class="mini aka" id="mojiClear">消す</button></div><p id="mojiSt" class="status" role="status"></p></section>
@@ -435,7 +435,7 @@ var KATA = (function () {
 // 録音ファイルを、この端末の中だけで文字にする（音声は送らない）。はじめて使うときに、音声認識の部品を外から読み込む。
 var ROKUON = (function () {
   "use strict";
-  var LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2", w = null;
+  var LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2", BUNNY = "https://cdn.jsdelivr.net/npm/mediabunny@1.66.2/dist/bundles/mediabunny.min.mjs", MAX = 210, w = null;
   var WORKER = 'import{pipeline}from"' + LIB + '";let p;onmessage=async e=>{const m=e.data;try{if(m.load){p=await pipeline("automatic-speech-recognition",m.load.model,{device:m.load.device,dtype:m.load.dtype,progress_callback:x=>{if(x.status==="progress")postMessage({file:x.file,loaded:x.loaded,total:x.total})}});postMessage({ready:1})}else{const r=await p(m.x,{language:"japanese",task:"transcribe"});postMessage({text:r.text})}}catch(x){postMessage({err:String(x&&x.message||x)})}}';
   async function plans() { // 力のある端末は大きい部品、そうでなければ小さい部品
     var small = { model: "onnx-community/whisper-small", device: "webgpu", dtype: { encoder_model: "fp16", decoder_model_merged: "q4" }, mb: 410, good: true },
@@ -461,46 +461,68 @@ var ROKUON = (function () {
       } catch (e) { w.terminate(); w = null; if (stop.flag || i === list.length - 1) throw e; }
     }
   }
-  function cut(x) { // 話の切れ目（いちばん静かな所）で、20〜28秒ずつに分ける
-    var R = 16000, out = [], s = 0;
-    while (s < x.length) {
-      var e = s + 28 * R; if (e >= x.length) { out.push([s, x.length]); break; }
-      var best = e, min = Infinity;
-      for (var i = s + 18 * R; i < e; i += 1600) { var v = 0; for (var j = i; j < i + 4800 && j < x.length; j += 4) v += x[j] * x[j]; if (v < min) { min = v; best = i + 2400; } }
-      out.push([s, best]); s = best;
-    }
-    return out;
+  function cut(x) { // 話の切れ目（後ろ10秒のうち、いちばん静かな所）
+    var R = 16000, best = x.length, min = Infinity; if (x.length < 27 * R) return x.length;
+    for (var i = 18 * R; i < x.length - 4800; i += 1600) { var v = 0; for (var j = i; j < i + 4800; j += 4) v += x[j] * x[j]; if (v < min) { min = v; best = i + 2400; } }
+    return best;
   }
+  // 録音を少しずつ読む（丸ごと読むと、長い録音ではスマホの記憶が足りなくなる）。戻り値：{ sec, read(開始秒) → 16000Hz の28秒分 }
+  async function open(file) {
+    try {
+      var M = await import(BUNNY), inp = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS }), tr = await inp.getPrimaryAudioTrack();
+      if (tr && await tr.canDecode()) {
+        var sink = new M.AudioBufferSink(tr), sec = await tr.computeDuration();
+        return { sec: sec, read: async function (from) {
+          var out = new Float32Array(Math.ceil(Math.min(28, sec - from) * 16000)), n = 0;
+          for await (var w of sink.buffers(from, from + 28)) {
+            var b = w.buffer, r = b.sampleRate / 16000, c = b.numberOfChannels, ch = []; for (var k = 0; k < c; k++) ch.push(b.getChannelData(k));
+            var o = Math.round((w.timestamp - from) * 16000), len = Math.floor(b.length / r);
+            for (var i = 0; i < len; i++) { var at = o + i; if (at < 0 || at >= out.length) continue; var s0 = Math.floor(i * r), s1 = Math.max(s0 + 1, Math.floor((i + 1) * r)), v = 0; for (var q = s0; q < s1; q++) for (k = 0; k < c; k++) v += ch[k][q] || 0; out[at] = v / ((s1 - s0) * c); if (at >= n) n = at + 1; }
+          }
+          return out.subarray(0, n);
+        } };
+      }
+    } catch (e) {}
+    // 少しずつ読めない端末・形式は、30分までなら丸ごと読む
+    var d = await nagasa(file); if (isFinite(d) && d > 1800) throw E("この端末では、30分を超える録音を読めません。録音を分けるか、Chrome で開いてください。");
+    try { var ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 }), a = await ac.decodeAudioData(await file.arrayBuffer()); ac.close(); }
+    catch (e) { throw E("この録音は読めませんでした。m4a・mp3・wav の録音を選んでください。"); }
+    var x = a.getChannelData(0); if (a.numberOfChannels > 1) { var y = a.getChannelData(1); for (var i = 0; i < x.length; i++) x[i] = (x[i] + y[i]) / 2; }
+    return { sec: a.duration, read: async function (from) { return x.subarray(Math.round(from * 16000), Math.round((from + 28) * 16000)); } };
+  }
+  function E(m) { var e = new Error(m); e.shown = true; return e; }
+  function ato(ms) { var m = Math.ceil(ms / 60000); return m < 60 ? m + "分" : Math.floor(m / 60) + "時間" + (m % 60 ? m % 60 + "分" : ""); }
   function seiri(t) { // 句点がないので、文の終わりに付ける
     if (/ご視聴ありがとう|チャンネル登録|字幕/.test(t) && t.length < 40) return ""; // 無音のときに出る決まり文句
     return t.replace(/(でした|ました|ません|ください|です|ます)(よね|ね|よ|か)?\s*(?![、。がけのしとかねよらんぐ])/g, "$1$2。").replace(/[ 　]+/g, "").replace(/。+/g, "。");
   }
   function nagasa(file) { return new Promise(function (ok) { var a = document.createElement("audio"), u = URL.createObjectURL(file), f = function (v) { URL.revokeObjectURL(u); ok(v); }; a.preload = "metadata"; a.onloadedmetadata = function () { f(a.duration); }; a.onerror = function () { f(0); }; a.src = u; }); }
-  async function run(file, say, put) {
-    var E = function (m) { var e = new Error(m); e.shown = true; return e; }, lock = null, x, mobile = /Android|iPhone|iPad/i.test(navigator.userAgent), max = mobile ? 30 : 60;
-    stop.flag = false;
-    var sec = await nagasa(file); if (isFinite(sec) && sec > max * 60) throw E("録音が長すぎます（" + max + "分まで）。ボイスレコーダーで分けてから選んでください。");
-    say("録音を読んでいます");
+  // from 秒から始める。put(文字, 開始秒)、susumu(ここまで終わった秒)
+  async function run(file, from, say, put, susumu) {
+    var lock = null, awake = async function () { try { if (!document.hidden) lock = await navigator.wakeLock.request("screen"); } catch (e) {} };
+    stop.flag = false; say("録音を読んでいます");
+    var src = await open(file); if (src.sec > MAX * 60) throw E("録音が長すぎます（3時間半まで）。分けてから選んでください。");
+    await awake(); document.addEventListener("visibilitychange", awake);
     try {
-      var ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 }), b = await ac.decodeAudioData(await file.arrayBuffer()); ac.close();
-      x = b.getChannelData(0); if (b.numberOfChannels > 1) { var y = b.getChannelData(1); for (var i = 0; i < x.length; i++) x[i] = (x[i] + y[i]) / 2; }
-    } catch (e) { throw E("この録音は読めませんでした。m4a・mp3・wav の録音を選んでください。"); }
-    try { lock = await navigator.wakeLock.request("screen"); } catch (e) {}
-    try {
-      var pl; try { pl = await load(await plans(), say); } catch (e) { throw stop.flag ? E("やめました。") : E("音声認識の準備ができませんでした。電波を確かめるか、パソコンの Chrome で試してください。"); }
-      if (stop.flag) throw E("やめました。");
-      var parts = cut(x), t0 = Date.now(), n = 0;
-      for (var k = 0; k < parts.length; k++) {
-        var seg = x.slice(parts[k][0], parts[k][1]), r = 0, j; for (j = 0; j < seg.length; j += 8) r += seg[j] * seg[j]; r = Math.sqrt(r / (seg.length / 8));
-        var left = k ? Math.ceil((Date.now() - t0) / k * (parts.length - k) / 60000) : 0;
-        say("文字にしています（" + k + " / " + parts.length + (left ? "、あと約" + left + "分" : "") + "）");
-        if (r < 0.0015) continue; // 無音
-        var d = await ask({ x: seg }, [seg.buffer]), t = seiri(d.text || ""); if (t) { put(t, Math.round(parts[k][0] / 16000)); n += t.length; }
+      var list, pl, ready = async function () { try { pl = await load(pl ? [pl] : (list = await plans()), say); } catch (e) { throw stop.flag ? E("止めました。") : E("音声認識の準備ができませんでした。電波を確かめるか、パソコンの Chrome で試してください。"); } if (stop.flag) throw E("止めました。"); };
+      await ready();
+      var pos = from, t0 = Date.now(), n = 0, kai = 0;
+      while (pos < src.sec - 0.3) {
+        var pc = Math.floor(pos / src.sec * 100);
+        say("文字にしています（" + pc + "%" + (pos > from ? "、あと約" + ato((Date.now() - t0) / (pos - from) * (src.sec - pos)) : "") + "）");
+        if (stop.flag) throw E("止めました。");
+        var x = await src.read(pos); if (x.length < 1600) { pos += 28; susumu(Math.min(pos, src.sec)); continue; }
+        var c = cut(x), seg = x.slice(0, c), r = 0, j; for (j = 0; j < c; j += 8) r += seg[j] * seg[j];
+        if (Math.sqrt(r / (c / 8)) >= 0.0015) { // 無音は飛ばす
+          var d; try { d = await ask({ x: seg }); } catch (e) { if (stop.flag) throw e; w && w.terminate(); await ready(); d = await ask({ x: seg }); } // 1度だけ立て直す
+          var t = seiri(d.text || ""); if (t) { put(t, Math.round(pos)); n++; }
+          if (++kai % 60 === 0) { w.terminate(); await ready(); } // 長い録音で記憶がたまらないように、ときどき入れ替える
+        }
+        pos += c / 16000; susumu(pos);
       }
-      if (!n) throw E("話し声を聞き取れませんでした。");
-      return pl;
-    } catch (e) { if (stop.flag) throw E("やめました。"); throw e.shown ? e : E("途中で止まりました。パソコンの Chrome で試すか、録音を短く分けてください。"); }
-    finally { if (w) w.terminate(); w = null; try { lock && lock.release(); } catch (e) {} }
+      if (!n && !from) throw E("話し声を聞き取れませんでした。");
+    } catch (e) { if (stop.flag) throw E("止めました。同じ録音をもう一度選ぶと、続きから始めます。"); throw e.shown ? e : E("途中で止まりました。同じ録音をもう一度選ぶと、続きから始めます。"); }
+    finally { if (w) w.terminate(); w = null; document.removeEventListener("visibilitychange", awake); try { lock && lock.release(); } catch (e) {} }
   }
   function stop() { stop.flag = true; if (w) { var o = w.onerror; if (o) o({ message: "stop" }); w.terminate(); } }
   return { run: run, stop: stop, plans: plans, seiri: seiri, ok: !!(window.Worker && (window.AudioContext || window.webkitAudioContext)) };
@@ -782,7 +804,7 @@ var ROKUON = (function () {
   function askKata(body) { return new Promise(function (ok, ng) { setTimeout(function () { var d = KATA.make(body.input); if (d.stop) ng(fail(d.stop)); else ok(d); }, 400); }); }
   function ask(fix, st) {
     if (busy) return; micStop();
-    var long = INPUTS.concat("fix").filter(function (k) { return str(k === "fix" ? fix : state.input[k]).length > LIMITS[k]; })[0];
+    var long = bunrei() ? "" : INPUTS.concat("fix").filter(function (k) { return str(k === "fix" ? fix : state.input[k]).length > LIMITS[k]; })[0];
     if (long) { st.textContent = "「" + LABELS[long] + "」が長すぎます（" + LIMITS[long].toLocaleString() + "文字まで）。大事な所にしぼってください。"; return; }
     var body = { input: state.input }; if (fix) { body.fix = fix; body.current = state.out; }
     setBusy(true); st.classList.add("machi"); st.textContent = bunrei() ? "下書きを組み立てています" : "材料を読んでいます（1〜2分かかることがあります）";
@@ -881,9 +903,9 @@ var ROKUON = (function () {
       stop: function () { on = false; try { rec.stop(); } catch (e) { micOff(""); } var r = rec; setTimeout(function () { if (cur && r === rec && !on) micOff(""); }, 1500); } };
   }
   /* ── 文字起こしのページ（アーティファクト版は、外の部品を読み込めないので出さない） ── */
-  var MOKEY = "ruana-moji-v1", rokuNow = false;
-  function jikan(s) { return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
-  function mojiOnly(t) { return t.replace(/^\[\d+:\d\d\] ?/gm, "").trim(); }
+  var MOKEY = "ruana-moji-v1", RKEY = "ruana-roku-v1", rokuNow = false;
+  function jikan(s) { return (s >= 3600 ? Math.floor(s / 3600) + ":" + ("0" + Math.floor(s / 60) % 60).slice(-2) : Math.floor(s / 60)) + ":" + ("0" + s % 60).slice(-2); }
+  function mojiOnly(t) { return t.replace(/^\[[\d:]+\] ?/gm, "").trim(); }
   if (MODE !== null && ROKUON.ok) {
     $("navMoji").hidden = false;
     var go = el("a", "mini koe roku", "録音を文字にする"); go.href = "#moji"; $("koeMendan").appendChild(go);
@@ -895,12 +917,13 @@ var ROKUON = (function () {
     $("rokuStop").addEventListener("click", function () { ROKUON.stop(); });
     $("rokuFile").addEventListener("change", function () {
       var f = this.files[0]; this.value = ""; if (!f || rokuNow) return;
+      var id = f.name + "/" + f.size, tochu = load(RKEY), from = tochu && tochu.id === id && moji.value.trim() ? +tochu.pos || 0 : 0; // 途中で止まった録音は続きから
       micStop(); rokuNow = true; $("rokuErabu").disabled = true; $("rokuNow").hidden = false; $("rokuEnd").textContent = ""; mst("");
       if (aurl) URL.revokeObjectURL(aurl); aurl = URL.createObjectURL(f); audio.src = aurl; $("kikuBox").hidden = false; $("rokuName").textContent = fname = f.name;
       var fin = function (m) { rokuNow = false; $("rokuErabu").disabled = false; $("rokuNow").hidden = true; $("rokuEnd").textContent = m; };
-      ROKUON.run(f, function (m) { $("rokuSay").textContent = m; }, function (t, s) {
+      ROKUON.run(f, from, function (m) { $("rokuSay").textContent = (from ? "続きから：" : "") + m; }, function (t, s) {
         moji.value += (moji.value && !/\n$/.test(moji.value) ? "\n" : "") + "[" + jikan(s) + "] " + t; store(MOKEY, moji.value); moji.scrollTop = moji.scrollHeight;
-      }).then(function () { fin("文字にしました。録音を聞きながら直せます。"); }, function (e) { fin(e && e.shown ? e.message : "うまくいきませんでした。もう一度試してください。"); });
+      }, function (pos) { store(RKEY, JSON.stringify({ id: id, pos: pos })); }).then(function () { drop(RKEY); fin("文字にしました。録音を聞きながら直せます。"); }, function (e) { fin(e && e.shown ? e.message : "うまくいきませんでした。もう一度試してください。"); });
     });
     $("mojiGo").addEventListener("click", function () {
       var t = mojiOnly(moji.value); if (!t) { mst("まだ文字がありません。"); return; }
@@ -915,7 +938,7 @@ var ROKUON = (function () {
       var d = new Date(), l = el("a"), u = URL.createObjectURL(new Blob(["﻿" + moji.value], { type: "text/plain;charset=utf-8" }));
       l.href = u; l.download = (fname ? fname.replace(/\.[^.]+$/, "") : "面談") + "_文字起こし_" + d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2) + ".txt"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
     });
-    twice($("mojiClear"), "もう一度押すと消えます", function () { if (rokuNow) ROKUON.stop(); moji.value = ""; drop(MOKEY); audio.removeAttribute("src"); audio.load(); $("kikuBox").hidden = true; $("rokuEnd").textContent = ""; fname = ""; mst(""); });
+    twice($("mojiClear"), "もう一度押すと消えます", function () { if (rokuNow) ROKUON.stop(); moji.value = ""; drop(MOKEY); drop(RKEY); audio.removeAttribute("src"); audio.load(); $("kikuBox").hidden = true; $("rokuEnd").textContent = ""; fname = ""; mst(""); });
   }
   function micStop() { if (cur && engine) engine.stop(); }
   micAdd($("in-mendan"), $("koeMendan")); micAdd($("in-yousu"), $("koeYousu")); micAdd($("moji"), $("koeMoji"));
